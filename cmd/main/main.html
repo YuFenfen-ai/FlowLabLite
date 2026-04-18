@@ -20,6 +20,44 @@
             --c-success:  #22c55e;
             --c-danger:   #ef4444;
         }
+        /* ── Colour themes ── */
+        body.theme-light {
+            --c-bg:       #f8fafc;
+            --c-surface:  #ffffff;
+            --c-surface2: #f1f5f9;
+            --c-border:   rgba(0,0,0,0.12);
+            --c-text:     #0f172a;
+            --c-muted:    #64748b;
+        }
+        body.theme-transparent {
+            --c-bg:       transparent;
+            --c-surface:  rgba(15,23,42,0.72);
+            --c-surface2: rgba(30,41,59,0.72);
+            --c-border:   rgba(255,255,255,0.15);
+            --c-text:     #e2e8f0;
+            --c-muted:    #94a3b8;
+        }
+        body.theme-print {
+            --c-bg:       #ffffff;
+            --c-surface:  #ffffff;
+            --c-surface2: #f5f5f5;
+            --c-border:   rgba(0,0,0,0.15);
+            --c-text:     #000000;
+            --c-muted:    #555555;
+        }
+        /* nav link */
+        .nav-link {
+            color: var(--c-muted);
+            text-decoration: none;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 5px;
+            border: 1px solid var(--c-border);
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .nav-link:hover { color: var(--c-text); border-color: var(--c-accent); }
+        .nav-theme-btn { padding: 3px 8px; font-size: 12px; }
+        .field-unit { font-size: 10px; color: var(--c-muted); font-weight: 400; margin-left: 3px; }
 
         body {
             font-family: 'Inter', -apple-system, system-ui, sans-serif;
@@ -335,9 +373,13 @@
             <div class="header-sub">2D Lid-Driven Cavity Flow · MoonBit / WebAssembly</div>
         </div>
     </div>
-    <div class="status-pill" id="headerPill">
-        <div class="dot idle" id="headerDot"></div>
-        <span id="headerMsg">Loading WASM…</span>
+    <div style="display:flex;gap:8px;align-items:center">
+        <a href="local_viewer.html" class="nav-link" title="Open local results viewer">📂 Viewer</a>
+        <button class="btn nav-theme-btn" id="themeBtn" onclick="cycleTheme()" title="Cycle colour theme">🎨</button>
+        <div class="status-pill" id="headerPill">
+            <div class="dot idle" id="headerDot"></div>
+            <span id="headerMsg">Loading WASM…</span>
+        </div>
     </div>
 </header>
 
@@ -403,7 +445,7 @@
         <div class="canvas-grid">
 
             <div class="canvas-panel">
-                <div class="canvas-panel-title">Velocity Magnitude &amp; Vectors</div>
+                <div class="canvas-panel-title">Velocity Magnitude &amp; Vectors <span class="field-unit">[m/s]</span></div>
                 <div class="canvas-wrapper">
                     <canvas id="velocityCanvas" width="500" height="500"></canvas>
                 </div>
@@ -425,7 +467,7 @@
             </div>
 
             <div class="canvas-panel">
-                <div class="canvas-panel-title">Pressure Field</div>
+                <div class="canvas-panel-title">Pressure Field <span class="field-unit">[Pa]</span></div>
                 <div class="canvas-wrapper">
                     <canvas id="pressureCanvas" width="500" height="500"></canvas>
                 </div>
@@ -455,7 +497,7 @@
         <div class="canvas-grid" id="uvGrid" style="display:none">
 
             <div class="canvas-panel">
-                <div class="canvas-panel-title">u Velocity (x-component)</div>
+                <div class="canvas-panel-title">u Velocity (x-component) <span class="field-unit">[m/s]</span></div>
                 <div class="canvas-wrapper">
                     <canvas id="uCanvas" width="500" height="500"></canvas>
                 </div>
@@ -471,7 +513,7 @@
             </div>
 
             <div class="canvas-panel">
-                <div class="canvas-panel-title">v Velocity (y-component)</div>
+                <div class="canvas-panel-title">v Velocity (y-component) <span class="field-unit">[m/s]</span></div>
                 <div class="canvas-wrapper">
                     <canvas id="vCanvas" width="500" height="500"></canvas>
                 </div>
@@ -1728,6 +1770,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('stMsg').textContent = 'WASM not loaded — build first with bash build_wasm.sh release';
     }
 });
+
+// ── Colour theme cycling ──────────────────────────────────────────────────────
+const THEMES = ['', 'theme-light', 'theme-transparent', 'theme-print'];
+const THEME_LABELS = { '': '🌙 Dark', 'theme-light': '☀️ Light', 'theme-transparent': '🪟 Glass', 'theme-print': '🖨️ Print' };
+let themeIdx = 0;
+function cycleTheme() {
+    document.body.classList.remove(THEMES[themeIdx]);
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    document.body.classList.add(THEMES[themeIdx]);
+    document.getElementById('themeBtn').title = 'Theme: ' + THEME_LABELS[THEMES[(themeIdx + 1) % THEMES.length]];
+    try { localStorage.setItem('flowlab_theme', themeIdx); } catch(_) {}
+}
+(function restoreTheme() {
+    try {
+        const saved = parseInt(localStorage.getItem('flowlab_theme') || '0');
+        if (saved > 0 && saved < THEMES.length) {
+            themeIdx = saved - 1;
+            cycleTheme();
+        }
+    } catch(_) {}
+})();
 </script>
 </body>
 </html>
