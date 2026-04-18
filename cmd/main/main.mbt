@@ -2457,6 +2457,205 @@ fn emit_grid_mac(json_key : String, trailing_comma : Bool) -> Unit {
   }
 }
 
+// ── SSP-RK3 time integration (Shu-Osher 1988) ────────────────────────────────
+//
+// RHS operator: L(u,v) = -(u∂u/∂x + v∂u/∂y) + ν∇²u  (advection + viscosity).
+// All terms are pre-multiplied by dt so Stage 1 reads: u^(1) = u^n + L(u^n).
+// Uses first-order upwind advection and central viscosity (matches Chorin).
+
+fn rhs_u_dt(
+  un : Array[Array[Double]], vn : Array[Array[Double]],
+  nu_ : Double, dt_ : Double, dx_ : Double, dy_ : Double, nr : Int, nc : Int,
+) -> Array[Array[Double]] {
+  let rhs = create_zeros_2d(nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let conv_x = un[i][j] * dt_ / dx_ * (un[i][j] - un[i][j - 1])
+      let conv_y = vn[i][j] * dt_ / dy_ * (un[i][j] - un[i - 1][j])
+      let visc_x = nu_ * dt_ / (dx_ * dx_) * (un[i][j + 1] - 2.0 * un[i][j] + un[i][j - 1])
+      let visc_y = nu_ * dt_ / (dy_ * dy_) * (un[i + 1][j] - 2.0 * un[i][j] + un[i - 1][j])
+      rhs[i][j] = visc_x + visc_y - conv_x - conv_y
+    }
+  }
+  rhs
+}
+
+fn rhs_v_dt(
+  un : Array[Array[Double]], vn : Array[Array[Double]],
+  nu_ : Double, dt_ : Double, dx_ : Double, dy_ : Double, nr : Int, nc : Int,
+) -> Array[Array[Double]] {
+  let rhs = create_zeros_2d(nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let conv_x = un[i][j] * dt_ / dx_ * (vn[i][j] - vn[i][j - 1])
+      let conv_y = vn[i][j] * dt_ / dy_ * (vn[i][j] - vn[i - 1][j])
+      let visc_x = nu_ * dt_ / (dx_ * dx_) * (vn[i][j + 1] - 2.0 * vn[i][j] + vn[i][j - 1])
+      let visc_y = nu_ * dt_ / (dy_ * dy_) * (vn[i + 1][j] - 2.0 * vn[i][j] + vn[i - 1][j])
+      rhs[i][j] = visc_x + visc_y - conv_x - conv_y
+    }
+  }
+  rhs
+}
+
+// Apply cavity BCs: side walls u=0, bottom u=0, lid (top) u=1, all walls v=0.
+// Side walls set first so lid overwrites corner nodes correctly.
+fn apply_bc_rk3(
+  u : Array[Array[Double]], v : Array[Array[Double]], nr : Int, nc : Int,
+) -> Unit {
+  for i = 0; i < nr; i = i + 1 { u[i][0] = 0.0; u[i][nc - 1] = 0.0 }
+  for j = 0; j < nc; j = j + 1 { u[0][j] = 0.0 }
+  for j = 0; j < nc; j = j + 1 { u[nr - 1][j] = 1.0 }  // lid last
+  for j = 0; j < nc; j = j + 1 { v[0][j] = 0.0; v[nr - 1][j] = 0.0 }
+  for i = 0; i < nr; i = i + 1 { v[i][0] = 0.0; v[i][nc - 1] = 0.0 }
+}
+
+// Project intermediate velocity: u* ← u* - dt/(2ρdx)*(p[j+1]-p[j-1]).
+fn project_velocity_rk3(
+  u : Array[Array[Double]], v : Array[Array[Double]], p : Array[Array[Double]],
+  dt_ : Double, dx_ : Double, dy_ : Double, nr : Int, nc : Int,
+) -> Unit {
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      u[i][j] = u[i][j] - dt_ / (2.0 * rho * dx_) * (p[i][j + 1] - p[i][j - 1])
+      v[i][j] = v[i][j] - dt_ / (2.0 * rho * dy_) * (p[i + 1][j] - p[i - 1][j])
+    }
+  }
+}
+
+// One SSP-RK3 time step: 3 stages, each followed by a Chorin pressure projection.
+fn rk3_step(
+  u : Array[Array[Double]], v : Array[Array[Double]], p : Array[Array[Double]],
+  dt_ : Double, dx_ : Double, dy_ : Double, nu_ : Double, nr : Int, nc : Int,
+) -> Unit {
+  // Save u^n, v^n so all three stages can blend from the same starting point.
+  let un = create_zeros_2d(nr, nc)
+  let vn = create_zeros_2d(nr, nc)
+  copy_2d_array(u, un)
+  copy_2d_array(v, vn)
+  let b = create_zeros_2d(nr, nc)
+
+  // ── Stage 1: u^(1) = u^n + Δt·L(u^n) ──────────────────────────────────
+  let rh1u = rhs_u_dt(un, vn, nu_, dt_, dx_, dy_, nr, nc)
+  let rh1v = rhs_v_dt(un, vn, nu_, dt_, dx_, dy_, nr, nc)
+  let u1 = create_zeros_2d(nr, nc)
+  let v1 = create_zeros_2d(nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      u1[i][j] = un[i][j] + rh1u[i][j]
+      v1[i][j] = vn[i][j] + rh1v[i][j]
+    }
+  }
+  apply_bc_rk3(u1, v1, nr, nc)
+  build_up_b_array(b, rho, dt_, u1, v1, dx_, dy_) |> ignore
+  pressure_poisson_array(p, dx_, dy_, b) |> ignore
+  project_velocity_rk3(u1, v1, p, dt_, dx_, dy_, nr, nc)
+  apply_bc_rk3(u1, v1, nr, nc)
+
+  // ── Stage 2: u^(2) = (3/4)u^n + (1/4)u^(1) + (1/4)Δt·L(u^(1)) ────────
+  let rh2u = rhs_u_dt(u1, v1, nu_, dt_, dx_, dy_, nr, nc)
+  let rh2v = rhs_v_dt(u1, v1, nu_, dt_, dx_, dy_, nr, nc)
+  let u2 = create_zeros_2d(nr, nc)
+  let v2 = create_zeros_2d(nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      u2[i][j] = 0.75 * un[i][j] + 0.25 * u1[i][j] + 0.25 * rh2u[i][j]
+      v2[i][j] = 0.75 * vn[i][j] + 0.25 * v1[i][j] + 0.25 * rh2v[i][j]
+    }
+  }
+  apply_bc_rk3(u2, v2, nr, nc)
+  build_up_b_array(b, rho, dt_, u2, v2, dx_, dy_) |> ignore
+  pressure_poisson_array(p, dx_, dy_, b) |> ignore
+  project_velocity_rk3(u2, v2, p, dt_, dx_, dy_, nr, nc)
+  apply_bc_rk3(u2, v2, nr, nc)
+
+  // ── Stage 3 → write result to u, v ─────────────────────────────────────
+  // u^(n+1) = (1/3)u^n + (2/3)u^(2) + (2/3)Δt·L(u^(2))
+  let rh3u = rhs_u_dt(u2, v2, nu_, dt_, dx_, dy_, nr, nc)
+  let rh3v = rhs_v_dt(u2, v2, nu_, dt_, dx_, dy_, nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let one3 = 1.0 / 3.0
+      let two3 = 2.0 / 3.0
+      u[i][j] = one3 * un[i][j] + two3 * u2[i][j] + two3 * rh3u[i][j]
+      v[i][j] = one3 * vn[i][j] + two3 * v2[i][j] + two3 * rh3v[i][j]
+    }
+  }
+  apply_bc_rk3(u, v, nr, nc)
+  build_up_b_array(b, rho, dt_, u, v, dx_, dy_) |> ignore
+  pressure_poisson_array(p, dx_, dy_, b) |> ignore
+  project_velocity_rk3(u, v, p, dt_, dx_, dy_, nr, nc)
+  apply_bc_rk3(u, v, nr, nc)
+}
+
+// ── Global RK3 state ─────────────────────────────────────────────────────────
+let g_u_rk3 : Array[Array[Double]] = {
+  let a = Array::make(ny, Array::make(nx, 0.0))
+  for i = 0; i < ny; i = i + 1 { a[i] = Array::make(nx, 0.0) }
+  a
+}
+
+let g_v_rk3 : Array[Array[Double]] = {
+  let a = Array::make(ny, Array::make(nx, 0.0))
+  for i = 0; i < ny; i = i + 1 { a[i] = Array::make(nx, 0.0) }
+  a
+}
+
+let g_p_rk3 : Array[Array[Double]] = {
+  let a = Array::make(ny, Array::make(nx, 0.0))
+  for i = 0; i < ny; i = i + 1 { a[i] = Array::make(nx, 0.0) }
+  a
+}
+
+let g_rk3_steps : Array[Int] = [0]
+
+// ── WASM API – RK3 solver ─────────────────────────────────────────────────────
+
+pub fn init_rk3() -> Unit {
+  for i = 0; i < ny; i = i + 1 {
+    for j = 0; j < nx; j = j + 1 {
+      g_u_rk3[i][j] = 0.0
+      g_v_rk3[i][j] = 0.0
+      g_p_rk3[i][j] = 0.0
+    }
+  }
+  g_rk3_steps[0] = 0
+}
+
+pub fn run_rk3_n_steps(n : Int) -> Unit {
+  for _k = 0; _k < n; _k = _k + 1 {
+    rk3_step(g_u_rk3, g_v_rk3, g_p_rk3, dt, dx, dy, g_nu_runtime[0], ny, nx)
+  }
+  g_rk3_steps[0] = g_rk3_steps[0] + n
+}
+
+pub fn get_rk3_step_count() -> Int { g_rk3_steps[0] }
+
+pub fn get_u_rk3_at(i : Int, j : Int) -> Double {
+  if i >= 0 && i < ny && j >= 0 && j < nx { g_u_rk3[i][j] } else { 0.0 }
+}
+
+pub fn get_v_rk3_at(i : Int, j : Int) -> Double {
+  if i >= 0 && i < ny && j >= 0 && j < nx { g_v_rk3[i][j] } else { 0.0 }
+}
+
+pub fn get_p_rk3_at(i : Int, j : Int) -> Double {
+  if i >= 0 && i < ny && j >= 0 && j < nx { g_p_rk3[i][j] } else { 0.0 }
+}
+
+pub fn get_rk3_divergence_norm() -> Double {
+  let mut sum = 0.0
+  let cnt = (ny - 2) * (nx - 2)
+  for i = 1; i < ny - 1; i = i + 1 {
+    for j = 1; j < nx - 1; j = j + 1 {
+      let du = (g_u_rk3[i][j + 1] - g_u_rk3[i][j - 1]) / (2.0 * dx)
+      let dv = (g_v_rk3[i + 1][j] - g_v_rk3[i - 1][j]) / (2.0 * dy)
+      let d = du + dv
+      sum = sum + d * d
+    }
+  }
+  if cnt > 0 { (sum / cnt.to_double()).sqrt() } else { 0.0 }
+}
+
 // Fibonacci helper – used only by the bench test in main_bench.mbt.
 fn fib(n : Int) -> Int {
   if n < 2 { return n }

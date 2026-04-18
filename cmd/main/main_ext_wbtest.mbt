@@ -1267,3 +1267,49 @@ test "tvd_van_leer_linear_field_exact" {
   }
   assert_true(max_err < 1.0e-12)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Q. SSP-RK3 Time Integration (Step J)  T114–T117
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T114 [Unit / BVA] After init_rk3(), all interior cells are zero.
+test "rk3_init_zero" {
+  init_rk3()
+  let mid = ny / 2
+  assert_true(get_u_rk3_at(mid, mid) == 0.0)
+  assert_true(get_v_rk3_at(mid, mid) == 0.0)
+  assert_true(get_p_rk3_at(mid, mid) == 0.0)
+  assert_true(get_rk3_step_count() == 0)
+}
+
+// T115 [Integration / BVA] After 1 RK3 step, lid BC u=1 is maintained.
+// The projection step must not disturb Dirichlet boundary values.
+test "rk3_lid_bc_after_one_step" {
+  init_rk3()
+  run_rk3_n_steps(1)
+  // Top row (i=ny-1) should be exactly 1.0 everywhere.
+  let mut ok = true
+  for j = 0; j < nx; j = j + 1 {
+    if get_u_rk3_at(ny - 1, j) != 1.0 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T116 [System / PP] Step counter increments correctly.
+test "rk3_step_count" {
+  init_rk3()
+  run_rk3_n_steps(5)
+  run_rk3_n_steps(3)
+  assert_true(get_rk3_step_count() == 8)
+}
+
+// T117 [System / OBT] After 200 steps, v at the cavity centre-right is negative.
+// The lid-driven vortex rotates counter-clockwise: v < 0 on the right side.
+// This mirrors the sign convention verified for Chorin (T14) and PCG (T29).
+test "rk3_vortex_sign_after_200_steps" {
+  init_rk3()
+  run_rk3_n_steps(200)
+  // Centre-right point: (ny/2, 3*nx/4) → should have v < 0
+  let v_cr = get_v_rk3_at(ny / 2, 3 * nx / 4)
+  assert_true(v_cr < 0.0)
+}

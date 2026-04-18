@@ -69,7 +69,14 @@
         "get_max_v_mac",
         "get_max_p_mac",
         "get_min_p_mac",
-        "get_mac_divergence_norm"
+        "get_mac_divergence_norm",
+        "init_rk3",
+        "run_rk3_n_steps",
+        "get_rk3_step_count",
+        "get_u_rk3_at",
+        "get_v_rk3_at",
+        "get_p_rk3_at",
+        "get_rk3_divergence_norm"
       ],
       "export-memory-name": "memory"
     },
@@ -137,7 +144,14 @@
         "get_max_v_mac",
         "get_max_p_mac",
         "get_min_p_mac",
-        "get_mac_divergence_norm"
+        "get_mac_divergence_norm",
+        "init_rk3",
+        "run_rk3_n_steps",
+        "get_rk3_step_count",
+        "get_u_rk3_at",
+        "get_v_rk3_at",
+        "get_p_rk3_at",
+        "get_rk3_divergence_norm"
       ],
       "export-memory-name": "memory"
     }
