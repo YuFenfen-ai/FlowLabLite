@@ -1453,9 +1453,16 @@ function drawContours(ctx, gridArr, nx, ny, w, h, nLevels, vMin, vMax, valFn, co
   ctx.save();
   ctx.lineWidth = 1;
   ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.font = 'bold 8px monospace';
+  ctx.textBaseline = 'middle';
 
   for (let k = 1; k < nLevels; k++) {
     const level = vMin + k / nLevels * (vMax - vMin);
+    const labelStr = Math.abs(level) < 1e-4 && level !== 0
+      ? level.toExponential(1) : level.toPrecision(3);
+    const midpoints = [];   // collect segment midpoints for label placement
+
     ctx.beginPath();
     for (let i = 0; i < ny - 1; i++) {
       for (let j = 0; j < nx - 1; j++) {
@@ -1474,10 +1481,24 @@ function drawContours(ctx, gridArr, nx, ny, w, h, nLevels, vMin, vMax, valFn, co
           const [ax,ay] = pt(e1), [bx,by] = pt(e2);
           ctx.moveTo(ax, ay);
           ctx.lineTo(bx, by);
+          midpoints.push([(ax+bx)/2, (ay+by)/2]);
         }
       }
     }
     ctx.stroke();
+
+    // Draw value labels: up to 3 per level, evenly spaced through segment list
+    if (midpoints.length === 0) continue;
+    const labelStep = Math.max(1, Math.floor(midpoints.length / 3));
+    for (let si = 0; si < midpoints.length; si += labelStep) {
+      const [lx, ly] = midpoints[si];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeText(labelStr, lx + 2, ly);
+      ctx.restore();
+      ctx.fillText(labelStr, lx + 2, ly);
+    }
   }
   ctx.restore();
 }
