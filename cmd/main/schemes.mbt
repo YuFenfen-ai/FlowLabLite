@@ -360,3 +360,211 @@ fn upwind_convection_y(
   }
   result
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TVD (Total Variation Diminishing) convection schemes
+//
+// Reference: Sweby P.K. (1984). "High resolution schemes using flux limiters
+//   for hyperbolic conservation laws." SIAM J. Numer. Anal. 21, 995-1011.
+//
+// Limiter ID convention used in tvd_convection_x / tvd_convection_y:
+//   1 = Van Leer  (smooth, C¹, TVD-optimal for smooth flows)
+//   2 = Superbee  (aggressive, minimal dissipation near shocks)
+//
+// Face interpolation formula (u > 0, east face j+½ as example):
+//   r      = (φ_C − φ_U) / (φ_D − φ_C)          [smoothness ratio]
+//   φ_e    = φ_C + ½ · ψ(r) · (φ_C − φ_U)
+// where φ_U = φ[i][j-1], φ_C = φ[i][j], φ_D = φ[i][j+1].
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn tvd_dabs(x : Double) -> Double {
+  if x >= 0.0 { x } else { -x }
+}
+
+fn tvd_dmax(a : Double, b : Double) -> Double {
+  if a >= b { a } else { b }
+}
+
+fn tvd_dmin(a : Double, b : Double) -> Double {
+  if a <= b { a } else { b }
+}
+
+/// Van Leer flux limiter: ψ(r) = (r + |r|) / (1 + |r|)
+/// Properties: ψ(0)=0 (upwind), ψ(1)=1 (central), ψ(∞)→2; smooth (C¹).
+fn limiter_van_leer(r : Double) -> Double {
+  let ar = tvd_dabs(r)
+  (r + ar) / (1.0 + ar)
+}
+
+/// Superbee flux limiter: ψ(r) = max(0, min(2r, 1), min(r, 2))
+/// Properties: most compressive TVD limiter; minimal numerical diffusion.
+fn limiter_superbee(r : Double) -> Double {
+  let a = tvd_dmax(0.0, tvd_dmin(2.0 * r, 1.0))
+  let b = tvd_dmax(0.0, tvd_dmin(r, 2.0))
+  tvd_dmax(a, b)
+}
+
+// Apply limiter by id; returns ψ(r).
+fn tvd_apply_limiter(r : Double, limiter_id : Int) -> Double {
+  if limiter_id == 2 {
+    limiter_superbee(r)
+  } else {
+    limiter_van_leer(r)
+  }
+}
+
+// Smoothness ratio r for TVD; returns 0.0 when denominator ≈ 0 (uniform region).
+fn tvd_ratio(diff_up : Double, diff_dn : Double) -> Double {
+  if tvd_dabs(diff_dn) < 1.0e-12 { 0.0 } else { diff_up / diff_dn }
+}
+
+// TVD east-face interpolation φ_{j+½} for x-direction.
+// Falls back to upwind when the 3-point stencil is incomplete at boundaries.
+fn tvd_east_x(
+  phi  : Array[Array[Double]],
+  i    : Int,
+  j    : Int,
+  nc   : Int,
+  u_ij : Double,
+  lid  : Int,
+) -> Double {
+  if u_ij >= 0.0 {
+    // positive flow: upwind=j-1, center=j, downstream=j+1
+    if j + 1 >= nc { return phi[i][j] }        // boundary: pure upwind
+    let diff_up = phi[i][j]     - phi[i][j - 1]
+    let diff_dn = phi[i][j + 1] - phi[i][j]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i][j] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  } else {
+    // negative flow: upwind=j+1, center=j+1, upstream-upstream=j+2
+    if j + 2 >= nc { return phi[i][j + 1] }    // boundary: pure upwind
+    let diff_up = phi[i][j + 1] - phi[i][j + 2]
+    let diff_dn = phi[i][j]     - phi[i][j + 1]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i][j + 1] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  }
+}
+
+// TVD west-face interpolation φ_{j-½} for x-direction.
+fn tvd_west_x(
+  phi  : Array[Array[Double]],
+  i    : Int,
+  j    : Int,
+  nc   : Int,
+  u_ij : Double,
+  lid  : Int,
+) -> Double {
+  if u_ij >= 0.0 {
+    // positive flow: upwind=j-2, center=j-1, downstream=j
+    if j - 2 < 0 { return phi[i][j - 1] }      // boundary: pure upwind
+    let diff_up = phi[i][j - 1] - phi[i][j - 2]
+    let diff_dn = phi[i][j]     - phi[i][j - 1]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i][j - 1] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  } else {
+    // negative flow: upwind=j, center=j, upstream-upstream=j+1
+    if j + 1 >= nc { return phi[i][j] }         // boundary: pure upwind
+    let diff_up = phi[i][j]     - phi[i][j + 1]
+    let diff_dn = phi[i][j - 1] - phi[i][j]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i][j] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  }
+}
+
+// TVD north-face interpolation φ_{i+½} for y-direction.
+fn tvd_north_y(
+  phi  : Array[Array[Double]],
+  i    : Int,
+  j    : Int,
+  nr   : Int,
+  v_ij : Double,
+  lid  : Int,
+) -> Double {
+  if v_ij >= 0.0 {
+    if i + 1 >= nr { return phi[i][j] }
+    let diff_up = phi[i][j]     - phi[i - 1][j]
+    let diff_dn = phi[i + 1][j] - phi[i][j]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i][j] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  } else {
+    if i + 2 >= nr { return phi[i + 1][j] }
+    let diff_up = phi[i + 1][j] - phi[i + 2][j]
+    let diff_dn = phi[i][j]     - phi[i + 1][j]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i + 1][j] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  }
+}
+
+// TVD south-face interpolation φ_{i-½} for y-direction.
+fn tvd_south_y(
+  phi  : Array[Array[Double]],
+  i    : Int,
+  j    : Int,
+  nr   : Int,
+  v_ij : Double,
+  lid  : Int,
+) -> Double {
+  if v_ij >= 0.0 {
+    if i - 2 < 0 { return phi[i - 1][j] }
+    let diff_up = phi[i - 1][j] - phi[i - 2][j]
+    let diff_dn = phi[i][j]     - phi[i - 1][j]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i - 1][j] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  } else {
+    if i + 1 >= nr { return phi[i][j] }
+    let diff_up = phi[i][j]     - phi[i + 1][j]
+    let diff_dn = phi[i - 1][j] - phi[i][j]
+    let r       = tvd_ratio(diff_up, diff_dn)
+    phi[i][j] + 0.5 * tvd_apply_limiter(r, lid) * diff_up
+  }
+}
+
+/// TVD convective term in x: u · ∂φ/∂x · dt.
+///
+/// limiter_id: 1 = Van Leer, 2 = Superbee.
+/// Interior nodes with full stencil use TVD face interpolation.
+/// Boundary-adjacent nodes lacking the 3-point stencil fall back to upwind.
+fn tvd_convection_x(
+  phi        : Array[Array[Double]],
+  u_vel      : Array[Array[Double]],
+  nr         : Int,
+  nc         : Int,
+  dx         : Double,
+  dt         : Double,
+  limiter_id : Int,
+) -> Array[Array[Double]] {
+  let result = create_zeros_2d(nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let u_ij  = u_vel[i][j]
+      let phi_e = tvd_east_x(phi, i, j, nc, u_ij, limiter_id)
+      let phi_w = tvd_west_x(phi, i, j, nc, u_ij, limiter_id)
+      result[i][j] = u_ij * (phi_e - phi_w) / dx * dt
+    }
+  }
+  result
+}
+
+/// TVD convective term in y: v · ∂φ/∂y · dt.
+///
+/// limiter_id: 1 = Van Leer, 2 = Superbee.
+fn tvd_convection_y(
+  phi        : Array[Array[Double]],
+  v_vel      : Array[Array[Double]],
+  nr         : Int,
+  nc         : Int,
+  dy         : Double,
+  dt         : Double,
+  limiter_id : Int,
+) -> Array[Array[Double]] {
+  let result = create_zeros_2d(nr, nc)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let v_ij  = v_vel[i][j]
+      let phi_n = tvd_north_y(phi, i, j, nr, v_ij, limiter_id)
+      let phi_s = tvd_south_y(phi, i, j, nr, v_ij, limiter_id)
+      result[i][j] = v_ij * (phi_n - phi_s) / dy * dt
+    }
+  }
+  result
+}

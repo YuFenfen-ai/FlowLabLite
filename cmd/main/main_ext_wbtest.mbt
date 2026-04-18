@@ -1186,3 +1186,84 @@ test "ghia_boundary_values_exact" {
   assert_eq(ghia_re100_xn[0],  0.0)
   assert_eq(ghia_re100_xn[16], 1.0)
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// P. TVD Convection Schemes (Step I)  T109–T113
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// T109 [Unit / EP] Van Leer limiter at r=0 → ψ=0 (recovers upwind)
+test "van_leer_r_zero" {
+  let psi = limiter_van_leer(0.0)
+  assert_eq(psi, 0.0)
+}
+
+// T110 [Unit / EP] Van Leer limiter at r=1 → ψ=1 (central difference)
+test "van_leer_r_one" {
+  let psi = limiter_van_leer(1.0)
+  let diff = if psi > 1.0 { psi - 1.0 } else { 1.0 - psi }
+  assert_true(diff < 1.0e-14)
+}
+
+// T111 [Unit / BVA] Superbee limiter at r=2 → ψ=2 (TVD upper bound)
+test "superbee_r_two" {
+  let psi = limiter_superbee(2.0)
+  let diff = if psi > 2.0 { psi - 2.0 } else { 2.0 - psi }
+  assert_true(diff < 1.0e-14)
+}
+
+// T112 [Unit / EP] TVD Van Leer — uniform φ field → zero convective term
+// A uniform field has r=0 everywhere, so ψ(0)=0 → pure upwind → diff=0.
+test "tvd_uniform_field_zero_x" {
+  let nr = 7
+  let nc = 7
+  let dx = 0.05
+  let dt = 0.001
+  let phi   = create_zeros_2d(nr, nc)
+  let u_vel = create_zeros_2d(nr, nc)
+  for i = 0; i < nr; i = i + 1 {
+    for j = 0; j < nc; j = j + 1 {
+      phi[i][j]   = 3.14   // constant field
+      u_vel[i][j] = 1.0    // uniform positive advection
+    }
+  }
+  let result = tvd_convection_x(phi, u_vel, nr, nc, dx, dt, 1)
+  let mut max_err = 0.0
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let v = if result[i][j] >= 0.0 { result[i][j] } else { -result[i][j] }
+      if v > max_err { max_err = v }
+    }
+  }
+  assert_true(max_err < 1.0e-14)
+}
+
+// T113 [Unit / EP] TVD Van Leer — linear φ=j*dx, u=1 → exact derivative dt
+// For linear field: r=1 everywhere, ψ_VL(1)=1, TVD coincides with central diff,
+// and the result equals u*(dφ/dx)*dt = 1*1*dt = dt exactly at interior nodes
+// with full stencil (j=2..nc-3 to ensure both east and west stencils complete).
+test "tvd_van_leer_linear_field_exact" {
+  let nr = 9
+  let nc = 9
+  let dx = 0.1
+  let dt = 0.001
+  let phi   = create_zeros_2d(nr, nc)
+  let u_vel = create_zeros_2d(nr, nc)
+  for i = 0; i < nr; i = i + 1 {
+    for j = 0; j < nc; j = j + 1 {
+      phi[i][j]   = j.to_double() * dx   // linear in x
+      u_vel[i][j] = 1.0
+    }
+  }
+  let result = tvd_convection_x(phi, u_vel, nr, nc, dx, dt, 1)
+  // Check interior nodes that have complete 3-point stencil on both sides
+  // (j=2..nc-3 for east; j=2 for west needs j-2=0 ≥ 0, ok)
+  let mut max_err = 0.0
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 2; j < nc - 2; j = j + 1 {
+      let err = result[i][j] - dt
+      let aerr = if err >= 0.0 { err } else { -err }
+      if aerr > max_err { max_err = aerr }
+    }
+  }
+  assert_true(max_err < 1.0e-12)
+}
