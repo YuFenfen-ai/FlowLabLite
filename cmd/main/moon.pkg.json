@@ -83,7 +83,14 @@
         "get_u_fvm_at",
         "get_v_fvm_at",
         "get_p_fvm_at",
-        "get_fvm_divergence_norm"
+        "get_fvm_divergence_norm",
+        "init_scalar",
+        "set_scalar_alpha",
+        "get_scalar_alpha",
+        "run_scalar_n_steps",
+        "get_scalar_step_count",
+        "get_scalar_at",
+        "get_scalar_mean"
       ],
       "export-memory-name": "memory"
     },
@@ -165,7 +172,14 @@
         "get_u_fvm_at",
         "get_v_fvm_at",
         "get_p_fvm_at",
-        "get_fvm_divergence_norm"
+        "get_fvm_divergence_norm",
+        "init_scalar",
+        "set_scalar_alpha",
+        "get_scalar_alpha",
+        "run_scalar_n_steps",
+        "get_scalar_step_count",
+        "get_scalar_at",
+        "get_scalar_mean"
       ],
       "export-memory-name": "memory"
     }

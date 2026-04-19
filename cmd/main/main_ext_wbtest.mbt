@@ -1369,3 +1369,91 @@ test "fvm_independent_from_chorin" {
   let u_after = get_u_at(ny / 2, nx / 2)
   assert_true((u_before - u_after).abs() < 1.0e-14)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// S. Passive Scalar Transport (Step 6)  T123–T127
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T123 [Unit / BVA] After init_scalar(), interior cells are zero and lid is 1.
+// The top-wall BC (φ=1) is applied during init so the first step has the correct
+// Dirichlet source.
+test "scalar_init_interior_zero_lid_one" {
+  init_scalar()
+  // Interior cell at centre must be zero
+  let mid_i = ny / 2
+  let mid_j = nx / 2
+  assert_true(get_scalar_at(mid_i, mid_j) == 0.0)
+  // Top lid must be 1.0
+  assert_true(get_scalar_at(ny - 1, mid_j) == 1.0)
+  // Bottom wall must be 0.0
+  assert_true(get_scalar_at(0, mid_j) == 0.0)
+  assert_true(get_scalar_step_count() == 0)
+}
+
+// T124 [Integration / BVA] After several steps, lid BC φ=1 is preserved.
+// Time-stepping must not overwrite Dirichlet boundaries.
+test "scalar_lid_bc_preserved_after_steps" {
+  init_scalar()
+  run_scalar_n_steps(10)
+  let mut ok = true
+  for j = 0; j < nx; j = j + 1 {
+    if get_scalar_at(ny - 1, j) != 1.0 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T125 [Unit / Physics] Pure diffusion: zero velocity, α=1.0.
+// After many steps a uniform initial φ=0 interior with φ=1 top lid must yield
+// a positive mean scalar (heat diffuses downward from the lid).
+// Uses scalar_step_pure() to avoid global state dependency.
+test "scalar_pure_diffusion_spreads" {
+  let nr    = 7
+  let nc    = 7
+  let dx_   = 0.05
+  let dy_   = 0.05
+  let dt_   = 0.0001   // small dt for stability with α=1.0
+  let alpha_= 1.0      // Pe ≈ 0, pure diffusion
+
+  let phi   = create_zeros_2d(nr, nc)
+  let u_zer = create_zeros_2d(nr, nc)
+  let v_zer = create_zeros_2d(nr, nc)
+
+  // Set lid BC
+  for j = 0; j < nc; j = j + 1 { phi[nr - 1][j] = 1.0 }
+
+  // Run 500 steps of pure diffusion
+  for _k = 0; _k < 500; _k = _k + 1 {
+    scalar_step_pure(phi, u_zer, v_zer, alpha_, nr, nc, dx_, dy_, dt_)
+    // Re-apply Dirichlet BCs after each step
+    for j = 0; j < nc; j = j + 1 { phi[nr - 1][j] = 1.0 }
+    for j = 0; j < nc; j = j + 1 { phi[0][j] = 0.0 }
+    for i = 0; i < nr; i = i + 1 { phi[i][0] = 0.0; phi[i][nc - 1] = 0.0 }
+  }
+
+  // Interior centre should have φ > 0 (diffusion has reached it)
+  let phi_centre = phi[nr / 2][nc / 2]
+  assert_true(phi_centre > 0.0)
+  // And strictly less than 1 (not fully equilibrated)
+  assert_true(phi_centre < 1.0)
+}
+
+// T126 [System / PP] Step counter increments correctly.
+test "scalar_step_count" {
+  init_scalar()
+  run_scalar_n_steps(7)
+  run_scalar_n_steps(3)
+  assert_true(get_scalar_step_count() == 10)
+}
+
+// T127 [System / Isolation] Running scalar solver must not change Chorin velocity.
+// One-way coupling: g_phi reads g_u/g_v but must never write them.
+test "scalar_does_not_mutate_velocity" {
+  init_simulation()
+  run_n_steps(100)
+  let u_snap = get_u_at(ny / 2, nx / 2)
+  let v_snap = get_v_at(ny / 2, nx / 2)
+  init_scalar()
+  run_scalar_n_steps(50)
+  assert_true((get_u_at(ny / 2, nx / 2) - u_snap).abs() < 1.0e-14)
+  assert_true((get_v_at(ny / 2, nx / 2) - v_snap).abs() < 1.0e-14)
+}
