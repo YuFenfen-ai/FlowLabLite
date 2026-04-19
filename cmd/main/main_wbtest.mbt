@@ -53,16 +53,16 @@ test "generate_mesh_grid" {
 // ── Test 4: init_simulation resets global state ──
 test "init_simulation_resets_state" {
   // Dirty the global arrays
-  g_u[ny / 2][nx / 2] = 42.0
-  g_v[0][0] = -1.0
-  g_p[ny - 1][nx - 1] = 99.0
+  g_u[0][ny / 2][nx / 2] = 42.0
+  g_v[0][0][0] = -1.0
+  g_p[0][ny - 1][nx - 1] = 99.0
   g_steps[0] = 999
   // Reset
   init_simulation()
   assert_eq(g_steps[0], 0)
-  assert_eq(g_u[ny / 2][nx / 2], 0.0)
-  assert_eq(g_v[0][0], 0.0)
-  assert_eq(g_p[ny - 1][nx - 1], 0.0)
+  assert_eq(g_u[0][ny / 2][nx / 2], 0.0)
+  assert_eq(g_v[0][0][0], 0.0)
+  assert_eq(g_p[0][ny - 1][nx - 1], 0.0)
 }
 
 // ── Test 5: boundary conditions after solver run ──
@@ -194,7 +194,7 @@ test "build_up_b_nonzero" {
   // Add some interior velocity to produce non-trivial b
   u[ny / 2][nx / 2] = 0.5
   let b = create_zeros_2d(ny, nx)
-  build_up_b_array(b, rho, dt, u, v, dx, dy) |> ignore
+  build_up_b_array(b, rho, dt, u, v, dx, dy, nx, ny) |> ignore
   // b should have at least some non-zero entries in the interior
   let mut has_nonzero = false
   for i = 1; i < ny - 1; i = i + 1 {

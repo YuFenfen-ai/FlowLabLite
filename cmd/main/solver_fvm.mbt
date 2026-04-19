@@ -109,10 +109,10 @@ fn fvm_one_iter(
 
   // ── (c) Pressure-correction source ──────────────────────────────────────
   // b = −(ρ/Δt) ∇·u*  (reuses Chorin/FDM infrastructure, same Δt constant)
-  build_up_b_array(b_corr, rho, dt, u_star, v_star, dx, dy) |> ignore
+  build_up_b_array(b_corr, rho, dt, u_star, v_star, dx, dy, nx, ny) |> ignore
 
   // ── (d) Pressure-correction Gauss-Seidel ────────────────────────────────
-  pressure_poisson_array(p_corr, dx, dy, b_corr) |> ignore
+  pressure_poisson_array(p_corr, dx, dy, b_corr, nx, ny) |> ignore
 
   // ── (e) Velocity and pressure update ────────────────────────────────────
   // Velocity correction consistent with build_up_b_array scaling:

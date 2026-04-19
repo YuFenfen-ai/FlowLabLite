@@ -166,8 +166,8 @@ fn bous_one_step(
   apply_bous_velocity_bcs(u_star, v_star)
 
   // ── Pressure correction ───────────────────────────────────────────────────
-  build_up_b_array(b_corr, rho, dt, u_star, v_star, dx, dy) |> ignore
-  pressure_poisson_array(p_corr, dx, dy, b_corr) |> ignore
+  build_up_b_array(b_corr, rho, dt, u_star, v_star, dx, dy, nx, ny) |> ignore
+  pressure_poisson_array(p_corr, dx, dy, b_corr, nx, ny) |> ignore
 
   // ── Velocity and pressure update ─────────────────────────────────────────
   let corr_u = dt / (2.0 * rho * dx)

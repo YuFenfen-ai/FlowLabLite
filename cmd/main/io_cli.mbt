@@ -137,9 +137,9 @@ fn collect_solver_exports(solver_filter : String) -> Array[SolverExport] {
       x0:    0.0,
       y0:    0.0,
       steps: get_step_count(),          // actual steps completed (respects --steps override)
-      u:     g_u,
-      v:     g_v,
-      p:     g_p,
+      u:     g_u[0],
+      v:     g_v[0],
+      p:     g_p[0],
     })
   }
   if (want_all || solver_filter == "simple") && run_simple {

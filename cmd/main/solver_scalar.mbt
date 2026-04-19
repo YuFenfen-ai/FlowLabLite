@@ -122,7 +122,7 @@ pub fn get_scalar_alpha() -> Double { g_scalar_alpha[0] }
 pub fn run_scalar_n_steps(n : Int) -> Unit {
   let alpha_ = g_scalar_alpha[0]
   for _k = 0; _k < n; _k = _k + 1 {
-    scalar_one_step(g_phi, g_u, g_v, alpha_)
+    scalar_one_step(g_phi, g_u[0], g_v[0], alpha_)
   }
   g_scalar_steps[0] = g_scalar_steps[0] + n
 }

@@ -216,7 +216,7 @@ test "build_up_b_zero_for_divergence_free_flow" {
     }
   }
   let b = create_zeros_2d(ny, nx)
-  build_up_b_array(b, rho, dt, u, v, dx, dy) |> ignore
+  build_up_b_array(b, rho, dt, u, v, dx, dy, nx, ny) |> ignore
   for i = 1; i < ny - 1; i = i + 1 {
     for j = 1; j < nx - 1; j = j + 1 {
       assert_true(approx_eq(b[i][j], 0.0, 1.0e-9))
@@ -233,14 +233,13 @@ test "build_up_b_zero_for_divergence_free_flow" {
 test "build_up_b_formula_verification" {
   let u = create_zeros_2d(ny, nx)
   let v = create_zeros_2d(ny, nx)
-  // u linear in x: u[i][j] = j * dx
   for i = 0; i < ny; i = i + 1 {
     for j = 0; j < nx; j = j + 1 {
       u[i][j] = j.to_double() * dx
     }
   }
   let b = create_zeros_2d(ny, nx)
-  build_up_b_array(b, rho, dt, u, v, dx, dy) |> ignore
+  build_up_b_array(b, rho, dt, u, v, dx, dy, nx, ny) |> ignore
   // Expected value: rho * (1/dt * 1 - 1^2 - 0 - 0) = 1000 - 1 = 999
   let expected = rho * (1.0 / dt * 1.0 - 1.0)
   for i = 1; i < ny - 1; i = i + 1 {
@@ -1694,6 +1693,84 @@ test "nonuniform_laplacian_exact_for_linear" {
 // ══════════════════════════════════════════════════════════════════════════════
 // N. Curvilinear Grid Tests  (T143–T147)
 // ══════════════════════════════════════════════════════════════════════════════
+
+// ══════════════════════════════════════════════════════════════════════════════
+// M. Runtime Grid Size Tests  (T148–T152)  Step K Phase 1
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T148 [Unit / BVA] set_grid_size updates get_nx/get_ny to the requested size.
+// Also verifies that get_dx/get_dy are consistent: dx = 2/(nx-1).
+test "set_grid_size_updates_nx_ny" {
+  set_grid_size(21, 21)
+  assert_eq(get_nx(), 21)
+  assert_eq(get_ny(), 21)
+  let expected_dx = 2.0 / 20.0
+  assert_true((get_dx() - expected_dx).abs() < 1.0e-12)
+  // Restore default for subsequent tests
+  set_grid_size(41, 41)
+}
+
+// T149 [Integration] After set_grid_size(21,21) + init + 5 steps, no index error.
+// Tests that cavity_flow_array respects the smaller grid without out-of-bounds.
+test "set_grid_size_run_small_grid" {
+  set_grid_size(21, 21)
+  init_simulation()
+  run_n_steps(5)
+  assert_eq(get_step_count(), 5)
+  // Restore
+  set_grid_size(41, 41)
+  init_simulation()
+}
+
+// T150 [System / OBT] Divergence norm is finite after running on 21×21 grid.
+// Verifies mass-conservation quality is preserved at a different resolution.
+test "set_grid_size_divergence_finite" {
+  set_grid_size(21, 21)
+  init_simulation()
+  run_n_steps(10)
+  let d = get_divergence_norm()
+  assert_true(d >= 0.0 && d < 1.0e6)
+  set_grid_size(41, 41)
+  init_simulation()
+}
+
+// T151 [Regression] Resetting to 41×41 after a resize restores original behaviour.
+// Runs 5 steps at 41×41, resets to 21×21, runs 5, resets to 41×41, re-runs 5.
+// The final get_u_at(ny/2, nx/2) must equal the first result.
+test "set_grid_size_restore_default" {
+  // First run at default 41×41
+  set_grid_size(41, 41)
+  init_simulation()
+  run_n_steps(5)
+  let u1 = get_u_at(20, 20)
+  // Switch to 21×21 and run
+  set_grid_size(21, 21)
+  init_simulation()
+  run_n_steps(5)
+  // Restore default and re-run
+  set_grid_size(41, 41)
+  init_simulation()
+  run_n_steps(5)
+  let u2 = get_u_at(20, 20)
+  // Results must be bit-identical (same seed, same ops)
+  assert_true((u1 - u2).abs() < 1.0e-14)
+}
+
+// T152 [System] set_grid_size clamps nx_<3 to 3 (minimum viable grid).
+// After clamping, get_nx() must return 3 and the solver must not crash.
+test "set_grid_size_clamps_minimum" {
+  set_grid_size(2, 2)   // below minimum → clamped to 3
+  assert_eq(get_nx(), 3)
+  assert_eq(get_ny(), 3)
+  init_simulation()
+  run_n_steps(1)
+  assert_eq(get_step_count(), 1)
+  // Restore
+  set_grid_size(41, 41)
+  init_simulation()
+}
+
+// ── Curvilinear Grid Tests  (T143–T147) ──────────────────────────────────────
 
 // T143 [Unit / OBT] Identity map: c=0 recovers uniform Cartesian grid.
 // x(i,j,0) = 2·ξ_j = 2·j/(nx-1);  y(i,0) = 2·η_i = 2·i/(ny-1).

@@ -20,7 +20,7 @@
 //  license terms (e.g., MIT, Apache 2.0).
 //
 //  ------------------------------------------------------------------------
-// Constants for the simulation
+// Constants for the simulation (compile-time defaults; used by SIMPLE/PCG/MAC/RK3)
 let nx = 41
 let ny = 41
 let nt = 500
@@ -31,6 +31,14 @@ let dy : Double = 2.0 / (ny - 1).to_double()
 let rho = 1.0
 let nu = 0.1
 let dt = 0.001
+
+// ── Runtime grid size (Step K Phase 1 — Chorin solver only) ──────────────────
+// g_nx / g_ny can be changed by set_grid_size() before init_simulation().
+// g_dx / g_dy are derived quantities; set_grid_size() keeps them in sync.
+let g_nx : Array[Int]    = [41]
+let g_ny : Array[Int]    = [41]
+let g_dx : Array[Double] = [0.05]   // 2.0 / (g_nx[0] - 1)
+let g_dy : Array[Double] = [0.05]   // 2.0 / (g_ny[0] - 1)
 // ── Local run configuration ───────────────────────────────────────────────────
 // These constants control `moon run cmd/main` (local workflow) only.
 // They have NO effect on the exported WASM API used by the browser viewer.
@@ -80,40 +88,22 @@ fn timed(enabled : Bool, label : String, f : () -> Unit) -> Double {
 
 // ── Global simulation state (written by init_simulation / run_all_steps) ──
 // These are allocated once; JS calls init_simulation() before run_all_steps().
-let g_u : Array[Array[Double]] = {
-  let a = Array::make(ny, Array::make(nx, 0.0))
-  for i = 0; i < ny; i = i + 1 {
-    a[i] = Array::make(nx, 0.0)
-  }
-  a
-}
-
-let g_v : Array[Array[Double]] = {
-  let a = Array::make(ny, Array::make(nx, 0.0))
-  for i = 0; i < ny; i = i + 1 {
-    a[i] = Array::make(nx, 0.0)
-  }
-  a
-}
-
-let g_p : Array[Array[Double]] = {
-  let a = Array::make(ny, Array::make(nx, 0.0))
-  for i = 0; i < ny; i = i + 1 {
-    a[i] = Array::make(nx, 0.0)
-  }
-  a
-}
+// Chorin solver state — holder pattern enables runtime resize via set_grid_size().
+// Access: g_u[0][i][j].  Reallocated by set_grid_size() and init_simulation().
+let g_u : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
+let g_v : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
+let g_p : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
 
 // ── Global step counter (single-element array, writable at global scope) ──
 let g_steps : Array[Int] = [0]
 
 // ── Primitive accessors exported to WASM ──
 
-/// Return grid width (nx).
-pub fn get_nx() -> Int { nx }
+/// Return grid width (nx) — runtime value, updated by set_grid_size().
+pub fn get_nx() -> Int { g_nx[0] }
 
-/// Return grid height (ny).
-pub fn get_ny() -> Int { ny }
+/// Return grid height (ny) — runtime value, updated by set_grid_size().
+pub fn get_ny() -> Int { g_ny[0] }
 
 /// Return total time-step count (nt).
 pub fn get_nt() -> Int { nt }
@@ -124,11 +114,11 @@ pub fn get_re() -> Double { 1.0 * 2.0 / nu }
 /// Return number of pressure Poisson inner iterations per time step (nit).
 pub fn get_nit() -> Int { nit }
 
-/// Return grid spacing in x.
-pub fn get_dx() -> Double { dx }
+/// Return grid spacing in x — runtime value, updated by set_grid_size().
+pub fn get_dx() -> Double { g_dx[0] }
 
-/// Return grid spacing in y.
-pub fn get_dy() -> Double { dy }
+/// Return grid spacing in y — runtime value, updated by set_grid_size().
+pub fn get_dy() -> Double { g_dy[0] }
 
 /// Return time step size dt.
 pub fn get_dt() -> Double { dt }
@@ -142,39 +132,54 @@ pub fn get_nu() -> Double { nu }
 /// Return how many solver steps have been executed since the last init_simulation().
 pub fn get_step_count() -> Int { g_steps[0] }
 
-/// Reset the global u, v, p arrays to zero so a fresh simulation can start.
+/// Set runtime grid dimensions for the Chorin solver.
+/// Must be called BEFORE init_simulation().  Reallocates g_u/g_v/g_p holders.
+/// Other solvers (SIMPLE, PCG, MAC, RK3) remain at compile-time 41×41.
+/// nx_ and ny_ must each be ≥ 3.
+pub fn set_grid_size(nx_ : Int, ny_ : Int) -> Unit {
+  let nx_c = if nx_ >= 3 { nx_ } else { 3 }
+  let ny_c = if ny_ >= 3 { ny_ } else { 3 }
+  g_nx[0] = nx_c
+  g_ny[0] = ny_c
+  g_dx[0] = 2.0 / (nx_c - 1).to_double()
+  g_dy[0] = 2.0 / (ny_c - 1).to_double()
+  g_u[0] = create_zeros_2d(ny_c, nx_c)
+  g_v[0] = create_zeros_2d(ny_c, nx_c)
+  g_p[0] = create_zeros_2d(ny_c, nx_c)
+}
+
+/// Reset the Chorin solver state to zero for a fresh simulation.
+/// If set_grid_size() was called, the new grid size is used.
 /// JS must call this before run_all_steps().
 pub fn init_simulation() -> Unit {
   g_steps[0] = 0
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      g_u[i][j] = 0.0
-      g_v[i][j] = 0.0
-      g_p[i][j] = 0.0
-    }
-  }
+  let nr = g_ny[0]
+  let nc = g_nx[0]
+  g_u[0] = create_zeros_2d(nr, nc)
+  g_v[0] = create_zeros_2d(nr, nc)
+  g_p[0] = create_zeros_2d(nr, nc)
 }
 
 /// Read u-velocity at grid index (i=row, j=col).  Returns 0 for out-of-range.
 pub fn get_u_at(i : Int, j : Int) -> Double {
-  if i >= 0 && i < ny && j >= 0 && j < nx { g_u[i][j] } else { 0.0 }
+  if i >= 0 && i < g_ny[0] && j >= 0 && j < g_nx[0] { g_u[0][i][j] } else { 0.0 }
 }
 
 /// Read v-velocity at grid index (i=row, j=col).  Returns 0 for out-of-range.
 pub fn get_v_at(i : Int, j : Int) -> Double {
-  if i >= 0 && i < ny && j >= 0 && j < nx { g_v[i][j] } else { 0.0 }
+  if i >= 0 && i < g_ny[0] && j >= 0 && j < g_nx[0] { g_v[0][i][j] } else { 0.0 }
 }
 
 /// Read pressure at grid index (i=row, j=col).  Returns 0 for out-of-range.
 pub fn get_p_at(i : Int, j : Int) -> Double {
-  if i >= 0 && i < ny && j >= 0 && j < nx { g_p[i][j] } else { 0.0 }
+  if i >= 0 && i < g_ny[0] && j >= 0 && j < g_nx[0] { g_p[0][i][j] } else { 0.0 }
 }
 
 /// Return velocity magnitude sqrt(u²+v²) at grid index (i,j).
 pub fn get_velocity_magnitude_at(i : Int, j : Int) -> Double {
-  if i >= 0 && i < ny && j >= 0 && j < nx {
-    let u = g_u[i][j]
-    let v = g_v[i][j]
+  if i >= 0 && i < g_ny[0] && j >= 0 && j < g_nx[0] {
+    let u = g_u[0][i][j]
+    let v = g_v[0][i][j]
     (u * u + v * v).sqrt()
   } else {
     0.0
@@ -184,9 +189,9 @@ pub fn get_velocity_magnitude_at(i : Int, j : Int) -> Double {
 /// Return maximum absolute u-velocity over the whole grid.
 pub fn get_max_u() -> Double {
   let mut m = 0.0
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      let v = g_u[i][j].abs()
+  for i = 0; i < g_ny[0]; i = i + 1 {
+    for j = 0; j < g_nx[0]; j = j + 1 {
+      let v = g_u[0][i][j].abs()
       if v > m { m = v }
     }
   }
@@ -196,9 +201,9 @@ pub fn get_max_u() -> Double {
 /// Return maximum absolute v-velocity over the whole grid.
 pub fn get_max_v() -> Double {
   let mut m = 0.0
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      let v = g_v[i][j].abs()
+  for i = 0; i < g_ny[0]; i = i + 1 {
+    for j = 0; j < g_nx[0]; j = j + 1 {
+      let v = g_v[0][i][j].abs()
       if v > m { m = v }
     }
   }
@@ -207,10 +212,10 @@ pub fn get_max_v() -> Double {
 
 /// Return maximum pressure value over the whole grid.
 pub fn get_max_p() -> Double {
-  let mut m = g_p[0][0]
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      if g_p[i][j] > m { m = g_p[i][j] }
+  let mut m = g_p[0][0][0]
+  for i = 0; i < g_ny[0]; i = i + 1 {
+    for j = 0; j < g_nx[0]; j = j + 1 {
+      if g_p[0][i][j] > m { m = g_p[0][i][j] }
     }
   }
   m
@@ -218,33 +223,38 @@ pub fn get_max_p() -> Double {
 
 /// Return minimum pressure value over the whole grid.
 pub fn get_min_p() -> Double {
-  let mut m = g_p[0][0]
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      if g_p[i][j] < m { m = g_p[i][j] }
+  let mut m = g_p[0][0][0]
+  for i = 0; i < g_ny[0]; i = i + 1 {
+    for j = 0; j < g_nx[0]; j = j + 1 {
+      if g_p[0][i][j] < m { m = g_p[0][i][j] }
     }
   }
   m
 }
 
-/// Return u at the grid centre (ny/2, nx/2) – convenient for convergence monitoring.
-pub fn get_u_center() -> Double { g_u[ny / 2][nx / 2] }
+/// Return u at the grid centre — uses runtime g_nx/g_ny.
+pub fn get_u_center() -> Double { g_u[0][g_ny[0] / 2][g_nx[0] / 2] }
 
 /// Return v at the grid centre.
-pub fn get_v_center() -> Double { g_v[ny / 2][nx / 2] }
+pub fn get_v_center() -> Double { g_v[0][g_ny[0] / 2][g_nx[0] / 2] }
 
 /// Return pressure at the grid centre.
-pub fn get_p_center() -> Double { g_p[ny / 2][nx / 2] }
+pub fn get_p_center() -> Double { g_p[0][g_ny[0] / 2][g_nx[0] / 2] }
 
-/// Return mean absolute divergence ∑|∂u/∂x + ∂v/∂y| / (interior cells) as a
-/// rough indicator of how well mass conservation is satisfied after the last step.
+/// Return mean absolute divergence ∑|∂u/∂x + ∂v/∂y| / (interior cells).
 pub fn get_divergence_norm() -> Double {
+  let nr = g_ny[0]
+  let nc = g_nx[0]
+  let dx_ = g_dx[0]
+  let dy_ = g_dy[0]
+  let u = g_u[0]
+  let v = g_v[0]
   let mut sum = 0.0
-  let count = (ny - 2) * (nx - 2)
-  for i = 1; i < ny - 1; i = i + 1 {
-    for j = 1; j < nx - 1; j = j + 1 {
-      let div = (g_u[i][j + 1] - g_u[i][j - 1]) / (2.0 * dx) +
-                (g_v[i + 1][j] - g_v[i - 1][j]) / (2.0 * dy)
+  let count = (nr - 2) * (nc - 2)
+  for i = 1; i < nr - 1; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      let div = (u[i][j + 1] - u[i][j - 1]) / (2.0 * dx_) +
+                (v[i + 1][j] - v[i - 1][j]) / (2.0 * dy_)
       sum = sum + div.abs()
     }
   }
@@ -254,10 +264,10 @@ pub fn get_divergence_norm() -> Double {
 /// Return the maximum velocity magnitude sqrt(u²+v²) over the whole grid.
 pub fn get_max_velocity_magnitude() -> Double {
   let mut m = 0.0
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      let u = g_u[i][j]
-      let v = g_v[i][j]
+  for i = 0; i < g_ny[0]; i = i + 1 {
+    for j = 0; j < g_nx[0]; j = j + 1 {
+      let u = g_u[0][i][j]
+      let v = g_v[0][i][j]
       let mag = (u * u + v * v).sqrt()
       if mag > m { m = mag }
     }
@@ -266,35 +276,23 @@ pub fn get_max_velocity_magnitude() -> Double {
 }
 
 /// Run exactly n time steps starting from the current global state.
-/// JS can call this in chunks to implement progressive visualization.
-/// init_simulation() must be called once before the first chunk.
+/// Passes runtime grid size to cavity_flow_array for correct loop bounds.
 pub fn run_n_steps(n : Int) -> Unit {
-  let (u_out, v_out, p_out) = cavity_flow_array(
-    n, g_u, g_v, dt, dx, dy, g_p, rho, g_nu_runtime[0],
-  )
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      g_u[i][j] = u_out[i][j]
-      g_v[i][j] = v_out[i][j]
-      g_p[i][j] = p_out[i][j]
-    }
-  }
+  let nx_ = g_nx[0]
+  let ny_ = g_ny[0]
+  let dx_ = g_dx[0]
+  let dy_ = g_dy[0]
+  cavity_flow_array(n, g_u[0], g_v[0], dt, dx_, dy_, g_p[0], rho, g_nu_runtime[0], nx_, ny_) |> ignore
   g_steps[0] = g_steps[0] + n
 }
 
-/// Run the full cavity-flow solver (nt steps) and store results in g_u/g_v/g_p.
-/// JS workflow:  init_simulation() → run_all_steps() → get_u_at/get_v_at/get_p_at
+/// Run the full cavity-flow solver (nt steps) using runtime grid size.
 pub fn run_all_steps() -> Unit {
-  let (u_out, v_out, p_out) = cavity_flow_array(
-    nt, g_u, g_v, dt, dx, dy, g_p, rho, g_nu_runtime[0],
-  )
-  for i = 0; i < ny; i = i + 1 {
-    for j = 0; j < nx; j = j + 1 {
-      g_u[i][j] = u_out[i][j]
-      g_v[i][j] = v_out[i][j]
-      g_p[i][j] = p_out[i][j]
-    }
-  }
+  let nx_ = g_nx[0]
+  let ny_ = g_ny[0]
+  let dx_ = g_dx[0]
+  let dy_ = g_dy[0]
+  cavity_flow_array(nt, g_u[0], g_v[0], dt, dx_, dy_, g_p[0], rho, g_nu_runtime[0], nx_, ny_) |> ignore
   g_steps[0] = nt
 }
 
@@ -349,11 +347,10 @@ fn generate_mesh_grid() -> (Array[Array[Double]], Array[Array[Double]]) {
 // b encodes the velocity divergence: b = ρ/dt · ∇·u  (plus higher-order terms).
 fn build_up_b_array(b : Array[Array[Double]], rho : Double, dt : Double,
                    u : Array[Array[Double]], v : Array[Array[Double]],
-                   dx : Double, dy : Double) -> Array[Array[Double]] {
-  
-  // Equivalent to b[1:-1, 1:-1] = ... in Python
-  for i = 1; i < ny - 1; i = i + 1 {
-    for j = 1; j < nx - 1; j = j + 1 {
+                   dx : Double, dy : Double,
+                   nx_ : Int, ny_ : Int) -> Array[Array[Double]] {
+  for i = 1; i < ny_ - 1; i = i + 1 {
+    for j = 1; j < nx_ - 1; j = j + 1 {
       // Calculate velocity divergence terms
       let du_dx = (u[i][j + 1] - u[i][j - 1]) / (2.0 * dx)
       let dv_dy = (v[i + 1][j] - v[i - 1][j]) / (2.0 * dy)
@@ -384,48 +381,28 @@ fn build_up_b_array(b : Array[Array[Double]], rho : Double, dt : Double,
 // Performs `nit` sweeps over interior nodes; boundary conditions are re-applied
 // each sweep.  Both Chorin and SIMPLE share this single implementation.
 fn pressure_poisson_array(p : Array[Array[Double]], dx : Double, dy : Double,
-                         b : Array[Array[Double]]) -> Array[Array[Double]] {
-  let pn = create_zeros_2d(ny, nx)
+                         b : Array[Array[Double]],
+                         nx_ : Int, ny_ : Int) -> Array[Array[Double]] {
+  let pn = create_zeros_2d(ny_, nx_)
   let dx2 = dx * dx
   let dy2 = dy * dy
   let coeff = dx2 * dy2 / (2.0 * (dx2 + dy2))
   let inv_denom = 1.0 / (2.0 * (dx2 + dy2))
-  
+
   for q = 0; q < nit; q = q + 1 {
     copy_2d_array(p, pn)
-    
-    // Update interior points: p[1:-1, 1:-1] = ...
-    for i = 1; i < ny - 1; i = i + 1 {
-      for j = 1; j < nx - 1; j = j + 1 {
-        let laplacian = (pn[i][j + 1] + pn[i][j - 1]) * dy2 + 
+    for i = 1; i < ny_ - 1; i = i + 1 {
+      for j = 1; j < nx_ - 1; j = j + 1 {
+        let laplacian = (pn[i][j + 1] + pn[i][j - 1]) * dy2 +
                        (pn[i + 1][j] + pn[i - 1][j]) * dx2
-        
         p[i][j] = laplacian * inv_denom - coeff * b[i][j]
       }
     }
-    
-    // Apply boundary conditions
-    // p[:, -1] = p[:, -2]  (dp/dx = 0 at x = 2)
-    for i = 0; i < ny; i = i + 1 {
-      p[i][nx - 1] = p[i][nx - 2]
-    }
-    
-    // p[0, :] = p[1, :]  (dp/dy = 0 at y = 0)
-    for j = 0; j < nx; j = j + 1 {
-      p[0][j] = p[1][j]
-    }
-    
-    // p[:, 0] = p[:, 1]  (dp/dx = 0 at x = 0)
-    for i = 0; i < ny; i = i + 1 {
-      p[i][0] = p[i][1]
-    }
-    
-    // p[-1, :] = 0  (p = 0 at y = 2)
-    for j = 0; j < nx; j = j + 1 {
-      p[ny - 1][j] = 0.0
-    }
+    for i = 0; i < ny_; i = i + 1 { p[i][nx_ - 1] = p[i][nx_ - 2] }
+    for j = 0; j < nx_; j = j + 1 { p[0][j] = p[1][j] }
+    for i = 0; i < ny_; i = i + 1 { p[i][0] = p[i][1] }
+    for j = 0; j < nx_; j = j + 1 { p[ny_ - 1][j] = 0.0 }
   }
-  
   p
 }
 // [Layer 1: Pressure-velocity coupling algorithm] Chorin projection method
@@ -438,7 +415,7 @@ fn pressure_poisson_array(p : Array[Array[Double]], dx : Double, dy : Double,
 //   Repeats for `nt` time steps (transient simulation).
 ///|
 fn cavity_flow_array(
-  nt : Int,
+  nt_ : Int,
   u : Array[Array[Double]],
   v : Array[Array[Double]],
   dt : Double,
@@ -447,96 +424,51 @@ fn cavity_flow_array(
   p : Array[Array[Double]],
   rho : Double,
   nu : Double,
+  nx_ : Int,
+  ny_ : Int,
 ) -> (Array[Array[Double]], Array[Array[Double]], Array[Array[Double]]) {
-  let un = create_zeros_2d(ny, nx)
-  let vn = create_zeros_2d(ny, nx)
-  let b = create_zeros_2d(ny, nx)
+  let un = create_zeros_2d(ny_, nx_)
+  let vn = create_zeros_2d(ny_, nx_)
+  let b  = create_zeros_2d(ny_, nx_)
 
-  for n = 0; n < nt; n = n + 1 {
+  for n = 0; n < nt_; n = n + 1 {
     copy_2d_array(u, un)
     copy_2d_array(v, vn)
 
-    // Build divergence source term b  [Layer 2 input]
-    build_up_b_array(b, rho, dt, u, v, dx, dy) |> ignore
+    build_up_b_array(b, rho, dt, u, v, dx, dy, nx_, ny_) |> ignore
+    pressure_poisson_array(p, dx, dy, b, nx_, ny_) |> ignore
 
-    // Gauss-Seidel solve  ∇²p = b  [Layer 2 linear equation solver]
-    pressure_poisson_array(p, dx, dy, b) |> ignore
-
-    // Explicit scheme velocity update (projection step, no linear system)
-    for i = 1; i < ny - 1; i = i + 1 {
-      for j = 1; j < nx - 1; j = j + 1 {
+    for i = 1; i < ny_ - 1; i = i + 1 {
+      for j = 1; j < nx_ - 1; j = j + 1 {
         let conv_u_x = un[i][j] * dt / dx * (un[i][j] - un[i][j - 1])
         let conv_u_y = vn[i][j] * dt / dy * (un[i][j] - un[i - 1][j])
         let pressure_grad = dt / (2.0 * rho * dx) * (p[i][j + 1] - p[i][j - 1])
-        let visc_u_x = nu *
-          dt /
-          (dx * dx) *
-          (un[i][j + 1] - 2.0 * un[i][j] + un[i][j - 1])
-        let visc_u_y = nu *
-          dt /
-          (dy * dy) *
-          (un[i + 1][j] - 2.0 * un[i][j] + un[i - 1][j])
-
-        u[i][j] = un[i][j] -
-          conv_u_x -
-          conv_u_y -
-          pressure_grad +
-          visc_u_x +
-          visc_u_y
+        let visc_u_x = nu * dt / (dx * dx) * (un[i][j + 1] - 2.0 * un[i][j] + un[i][j - 1])
+        let visc_u_y = nu * dt / (dy * dy) * (un[i + 1][j] - 2.0 * un[i][j] + un[i - 1][j])
+        u[i][j] = un[i][j] - conv_u_x - conv_u_y - pressure_grad + visc_u_x + visc_u_y
       }
     }
 
-    // Update v velocity component
-    for i = 1; i < ny - 1; i = i + 1 {
-      for j = 1; j < nx - 1; j = j + 1 {
+    for i = 1; i < ny_ - 1; i = i + 1 {
+      for j = 1; j < nx_ - 1; j = j + 1 {
         let conv_v_x = un[i][j] * dt / dx * (vn[i][j] - vn[i][j - 1])
         let conv_v_y = vn[i][j] * dt / dy * (vn[i][j] - vn[i - 1][j])
         let pressure_grad = dt / (2.0 * rho * dy) * (p[i + 1][j] - p[i - 1][j])
-        let visc_v_x = nu *
-          dt /
-          (dx * dx) *
-          (vn[i][j + 1] - 2.0 * vn[i][j] + vn[i][j - 1])
-        let visc_v_y = nu *
-          dt /
-          (dy * dy) *
-          (vn[i + 1][j] - 2.0 * vn[i][j] + vn[i - 1][j])
-
-        v[i][j] = vn[i][j] -
-          conv_v_x -
-          conv_v_y -
-          pressure_grad +
-          visc_v_x +
-          visc_v_y
+        let visc_v_x = nu * dt / (dx * dx) * (vn[i][j + 1] - 2.0 * vn[i][j] + vn[i][j - 1])
+        let visc_v_y = nu * dt / (dy * dy) * (vn[i + 1][j] - 2.0 * vn[i][j] + vn[i - 1][j])
+        v[i][j] = vn[i][j] - conv_v_x - conv_v_y - pressure_grad + visc_v_x + visc_v_y
       }
     }
 
-    // Apply velocity boundary conditions
-    // u[0, :] = 0, u[:, 0] = 0, u[:, -1] = 0
-    for j = 0; j < nx; j = j + 1 {
-      u[0][j] = 0.0
-    }
-    for i = 0; i < ny; i = i + 1 {
-      u[i][0] = 0.0
-      u[i][nx - 1] = 0.0
-    }
-    // u[-1, :] = 1 (cavity lid velocity)
-    for j = 0; j < nx; j = j + 1 {
-      u[ny - 1][j] = 1.0
-    }
+    // BCs — walls first, lid last (corner fix; see CLAUDE.md)
+    for i = 0; i < ny_; i = i + 1 { u[i][0] = 0.0; u[i][nx_ - 1] = 0.0 }
+    for j = 0; j < nx_; j = j + 1 { u[0][j] = 0.0 }
+    for j = 0; j < nx_; j = j + 1 { u[ny_ - 1][j] = 1.0 }   // lid
+    for j = 0; j < nx_; j = j + 1 { v[0][j] = 0.0; v[ny_ - 1][j] = 0.0 }
+    for i = 0; i < ny_; i = i + 1 { v[i][0] = 0.0; v[i][nx_ - 1] = 0.0 }
 
-    // v[0, :] = 0, v[-1, :] = 0, v[:, 0] = 0, v[:, -1] = 0
-    for j = 0; j < nx; j = j + 1 {
-      v[0][j] = 0.0
-      v[ny - 1][j] = 0.0
-    }
-    for i = 0; i < ny; i = i + 1 {
-      v[i][0] = 0.0
-      v[i][nx - 1] = 0.0
-    }
-
-    // Progress output every 10 steps (suppressed in quiet/format mode)
     if (n + 1) % 10 == 0 && not(g_quiet_mode[0]) {
-      println("Time step \{n + 1}/\{nt} completed")
+      println("Time step \{n + 1}/\{nt_} completed")
     }
   }
 
@@ -870,10 +802,10 @@ fn simple_one_iter(
   }
 
   // ── (b) Build pressure-correction source b = −(∂u*/∂x + ∂v*/∂y) ──
-  build_up_b_array(b, rho, dt, u_star, v_star, dx, dy) |> ignore
+  build_up_b_array(b, rho, dt, u_star, v_star, dx, dy, nx, ny) |> ignore
 
   // ── (c) Gauss-Seidel solve  ∇²p' = b  (Layer 2 linear equation solver) ──
-  pressure_poisson_array(p_corr, dx, dy, b) |> ignore
+  pressure_poisson_array(p_corr, dx, dy, b, nx, ny) |> ignore
 
   // ── (d) Update fields with under-relaxation ──
   for i = 1; i < ny - 1; i = i + 1 {
@@ -1726,7 +1658,7 @@ fn cavity_flow_pcg(
     copy_2d_array(u, un)
     copy_2d_array(v, vn)
 
-    build_up_b_array(b, rho_, dt_, u, v, dx_, dy_) |> ignore
+    build_up_b_array(b, rho_, dt_, u, v, dx_, dy_, nx, ny) |> ignore
 
     // PCG pressure solve (replaces Gauss-Seidel)
     let iters = pressure_poisson_pcg(p, dx_, dy_, b)
@@ -2546,8 +2478,8 @@ fn rk3_step(
     }
   }
   apply_bc_rk3(u1, v1, nr, nc)
-  build_up_b_array(b, rho, dt_, u1, v1, dx_, dy_) |> ignore
-  pressure_poisson_array(p, dx_, dy_, b) |> ignore
+  build_up_b_array(b, rho, dt_, u1, v1, dx_, dy_, nc, nr) |> ignore
+  pressure_poisson_array(p, dx_, dy_, b, nc, nr) |> ignore
   project_velocity_rk3(u1, v1, p, dt_, dx_, dy_, nr, nc)
   apply_bc_rk3(u1, v1, nr, nc)
 
@@ -2563,8 +2495,8 @@ fn rk3_step(
     }
   }
   apply_bc_rk3(u2, v2, nr, nc)
-  build_up_b_array(b, rho, dt_, u2, v2, dx_, dy_) |> ignore
-  pressure_poisson_array(p, dx_, dy_, b) |> ignore
+  build_up_b_array(b, rho, dt_, u2, v2, dx_, dy_, nc, nr) |> ignore
+  pressure_poisson_array(p, dx_, dy_, b, nc, nr) |> ignore
   project_velocity_rk3(u2, v2, p, dt_, dx_, dy_, nr, nc)
   apply_bc_rk3(u2, v2, nr, nc)
 
@@ -2581,8 +2513,8 @@ fn rk3_step(
     }
   }
   apply_bc_rk3(u, v, nr, nc)
-  build_up_b_array(b, rho, dt_, u, v, dx_, dy_) |> ignore
-  pressure_poisson_array(p, dx_, dy_, b) |> ignore
+  build_up_b_array(b, rho, dt_, u, v, dx_, dy_, nc, nr) |> ignore
+  pressure_poisson_array(p, dx_, dy_, b, nc, nr) |> ignore
   project_velocity_rk3(u, v, p, dt_, dx_, dy_, nr, nc)
   apply_bc_rk3(u, v, nr, nc)
 }
@@ -2791,7 +2723,7 @@ fn main {
   println("")
   println("=== Generating JSON for local_viewer.html ===")
   output_json(
-    g_u, g_v, g_p, local_nt,
+    g_u[0], g_v[0], g_p[0], local_nt,
     g_u_s, g_v_s, g_p_s, local_simple_n, g_simple_residual[0],
     g_u_pcg, g_v_pcg, g_p_pcg, local_pcg_nt,
     local_mac_nt,
