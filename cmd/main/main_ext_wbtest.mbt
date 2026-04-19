@@ -1615,3 +1615,78 @@ test "channel_independent_from_chorin" {
   run_channel_n_steps(50)
   assert_true((get_u_at(ny / 2, nx / 2) - u_snap).abs() < 1.0e-14)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// V. Stretched Grid — tanh Compression (Step 9)  T138–T142
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T138 [Unit / BVA] tanh_coord endpoints: first node = 0, last node = length.
+// Tests both the i=0 clamp and the i=n-1 clamp in tanh_coord.
+test "tanh_coord_endpoints_exact" {
+  let n    = 11
+  let cap_l   = 2.0
+  let beta = 1.5
+  assert_true(tanh_coord(0, n, cap_l, beta) == 0.0)
+  assert_true(tanh_coord(n - 1, n, cap_l, beta) == cap_l)
+}
+
+// T139 [Unit / OBT] tanh_coord is strictly increasing for β > 0.
+// A monotone sorted grid is required for all FD stencils to be well-posed.
+test "tanh_coord_strictly_increasing" {
+  let n    = 11
+  let cap_l   = 2.0
+  let beta = 1.5
+  let mut ok = true
+  for i = 0; i < n - 1; i = i + 1 {
+    if tanh_coord(i + 1, n, cap_l, beta) <= tanh_coord(i, n, cap_l, beta) {
+      ok = false
+    }
+  }
+  assert_true(ok)
+}
+
+// T140 [Unit / EP] Uniform limit: β ≈ 0 → spacing ≈ L/(n-1) everywhere.
+// Verifies the β→0 fallback branch produces a near-uniform grid.
+test "tanh_coord_uniform_limit" {
+  let n    = 11
+  let cap_l   = 2.0
+  let beta = 1.0e-9   // effectively zero
+  let mean_sp = cap_l / (n - 1).to_double()
+  let mut ok = true
+  for i = 0; i < n - 1; i = i + 1 {
+    let sp = tanh_spacing(i, n, cap_l, beta)
+    if (sp - mean_sp).abs() > 1.0e-10 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T141 [Unit / OBT] Strong stretching (β=2): first spacing is significantly
+// smaller than the mean spacing (= L/(n-1)), confirming clustering near x=0.
+test "tanh_strong_stretching_clusters_near_wall" {
+  let n    = 11
+  let cap_l   = 2.0
+  let beta = 2.0
+  let first_sp = tanh_spacing(0, n, cap_l, beta)
+  let mean_sp  = cap_l / (n - 1).to_double()
+  // First spacing must be at most 50% of mean (significant clustering)
+  assert_true(first_sp < 0.5 * mean_sp)
+  // And last spacing must be larger than mean
+  let last_sp = tanh_spacing(n - 2, n, cap_l, beta)
+  assert_true(last_sp > mean_sp)
+}
+
+// T142 [Unit / OBT] Non-uniform 3-point Laplacian is exact for a linear field.
+// φ = x → d²φ/dx² = 0 exactly, regardless of spacing pattern.
+// Verifies the Lagrange-interpolation FD formula (Fornberg 1988).
+test "nonuniform_laplacian_exact_for_linear" {
+  let n    = 11
+  let cap_l   = 2.0
+  let beta = 2.0   // strong stretch — good stress test
+  let xs  = make_tanh_grid(n, cap_l, beta)
+  // Linear field: phi[i] = xs[i] (phi = x)
+  let phi = Array::make(n, 0.0)
+  for i = 0; i < n; i = i + 1 { phi[i] = xs[i] }
+  // Max |d²φ/dx²| must be near machine-zero
+  let err = nonuniform_laplacian_max_err(phi, xs, n)
+  assert_true(err < 1.0e-10)
+}

@@ -114,7 +114,10 @@
         "get_u_channel_at",
         "get_v_channel_at",
         "get_p_channel_at",
-        "get_channel_analytic_u"
+        "get_channel_analytic_u",
+        "get_tanh_y_at",
+        "get_tanh_dy_at",
+        "get_tanh_mean_dy"
       ],
       "export-memory-name": "memory"
     },
@@ -227,7 +230,10 @@
         "get_u_channel_at",
         "get_v_channel_at",
         "get_p_channel_at",
-        "get_channel_analytic_u"
+        "get_channel_analytic_u",
+        "get_tanh_y_at",
+        "get_tanh_dy_at",
+        "get_tanh_mean_dy"
       ],
       "export-memory-name": "memory"
     }
