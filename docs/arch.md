@@ -12,51 +12,50 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │  Layer 3 — User Layer (Browser)                                 │
 │                                                                 │
-│  ┌──────────────────────┐   ┌──────────────────────────────┐   │
-│  │   main.html          │   │   local_viewer.html          │   │
-│  │  • Parameter display │   │  • Drag-drop JSON loader     │   │
-│  │  • Run / Reset btns  │   │  • 4-solver tab selector     │   │
-│  │  • Velocity heatmap  │   │  • Heatmaps + statistics     │   │
-│  │  • Pressure heatmap  │   │                              │   │
-│  │  • Streamline overlay│   │                              │   │
-│  └──────────┬───────────┘   └──────────────────────────────┘   │
+│  ┌──────────────────────┐   ┌──────────────────────────────┐    │ 
+│  │  • Parameter display │   │  • Drag-drop JSON loader     │    │
+│  │  • Run / Reset btns  │   │  • 4-solver tab selector     │    │
+│  │  • Velocity heatmap  │   │  • Heatmaps + statistics     │    │
+│  │  • Pressure heatmap  │   │                              │    │
+│  │  • Streamline overlay│   │                              │    │
+│  └──────────┬───────────┘   └──────────────────────────────┘    │
 │             │  WebAssembly.instantiate() + JS getter calls      │
 └─────────────┼───────────────────────────────────────────────────┘
               │
 ┌─────────────┼───────────────────────────────────────────────────┐
-│  Layer 2 — Application Layer (MoonBit → WASM-GC)               │
+│  Layer 2 — Application Layer (MoonBit → WASM-GC)                │
 │                                                                 │
-│  ┌──────────▼──────────────────────────────────────────────┐   │
-│  │  WASM Bridge (moon.pkg.json exports, build_wasm.sh)     │   │
-│  │  62 exported functions — init_*, run_*, get_*           │   │
-│  └──────────┬──────────────────────────────────────────────┘   │
+│  ┌──────────▼──────────────────────────────────────────────┐    │
+│  │  WASM Bridge (moon.pkg.json exports, build_wasm.sh)     │    │
+│  │  62 exported functions — init_*, run_*, get_*           │    │
+│  └──────────┬──────────────────────────────────────────────┘    │
 │             │                                                   │
-│  ┌──────────▼──────────────────────────────────────────────┐   │
-│  │  Solver Main Control (cmd/main/main.mbt)                │   │
-│  │                                                         │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐ │   │
-│  │  │  Chorin  │  │  SIMPLE  │  │Chorin-PCG│  │  MAC   │ │   │
-│  │  │ 500 steps│  │ 100 iter │  │ 500 steps│  │500 step│ │   │
-│  │  │ GS press │  │ GS press │  │PCG press │  │PCG+stag│ │   │
-│  │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └───┬────┘ │   │
-│  │       └─────────────┴──────────────┴─────────────┘      │   │
-│  │                         │                               │   │
-│  │              ┌──────────▼──────────┐                   │   │
-│  │              │  Shared Modules     │                   │   │
-│  │              │  • laplacian_apply  │                   │   │
-│  │              │  • apply_pressure_bcs│                  │   │
-│  │              │  • PCG solver       │                   │   │
-│  │              │  • DILU/DIC/GAMG    │                   │   │
-│  │              │    preconditioners  │                   │   │
-│  │              └─────────────────────┘                   │   │
-│  └─────────────────────────────────────────────────────────┘   │
+│  ┌──────────▼──────────────────────────────────────────────┐    │
+│  │  Solver Main Control (cmd/main/main.mbt)                │    │
+│  │                                                         │    │
+│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐   │    │
+│  │  │  Chorin  │  │  SIMPLE  │  │Chorin-PCG│  │  MAC   │   │    │
+│  │  │ 500 steps│  │ 100 iter │  │ 500 steps│  │500 step│   │    │
+│  │  │ GS press │  │ GS press │  │PCG press │  │PCG+stag│   │    │
+│  │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └───┬────┘   │    │
+│  │       └─────────────┴──────────────┴─────────────┘      │    │
+│  │                         │                               │    │
+│  │              ┌──────────▼──────────┐                    │    │
+│  │              │  Shared Modules     │                    │    │
+│  │              │  • laplacian_apply  │                    │    │
+│  │              │  • apply_pressure_bcs│                   │    │
+│  │              │  • PCG solver       │                    │    │
+│  │              │  • DILU/DIC/GAMG    │                    │    │
+│  │              │    preconditioners  │                    │    │
+│  │              └─────────────────────┘                    │    │
+│  └─────────────────────────────────────────────────────────┘    │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
               │
 ┌─────────────┼───────────────────────────────────────────────────┐
-│  Layer 1 — Foundation Layer (MoonBit stdlib)                   │
+│  Layer 1 — Foundation Layer (MoonBit stdlib)                    │
 │                                                                 │
-│  Array[T], Double arithmetic, Int, Bool — no external deps     │
+│  Array[T], Double arithmetic, Int, Bool — no external deps      │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
