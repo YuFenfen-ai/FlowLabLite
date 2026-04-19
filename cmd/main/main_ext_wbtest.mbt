@@ -1690,3 +1690,83 @@ test "nonuniform_laplacian_exact_for_linear" {
   let err = nonuniform_laplacian_max_err(phi, xs, n)
   assert_true(err < 1.0e-10)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// N. Curvilinear Grid Tests  (T143–T147)
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T143 [Unit / OBT] Identity map: c=0 recovers uniform Cartesian grid.
+// x(i,j,0) = 2·ξ_j = 2·j/(nx-1);  y(i,0) = 2·η_i = 2·i/(ny-1).
+test "curv_identity_map_c0" {
+  let c = 0.0
+  let mut ok = true
+  for i = 0; i < ny; i = i + 1 {
+    for j = 0; j < nx; j = j + 1 {
+      let x_expected = 2.0 * j.to_double() / (nx - 1).to_double()
+      let y_expected = 2.0 * i.to_double() / (ny - 1).to_double()
+      if (curv_x(i, j, c) - x_expected).abs() > 1.0e-12 { ok = false }
+      if (curv_y(i)        - y_expected).abs() > 1.0e-12 { ok = false }
+    }
+  }
+  assert_true(ok)
+}
+
+// T144 [Unit / OBT] Jacobian J > 0 everywhere for c = 0.3 (non-degenerate).
+// J = 4 + 4c(1-2ξ)η(1-η);  minimum occurs where (1-2ξ)η(1-η) is most negative.
+// For c = 0.3 the grid is far from degenerate (c > -4 is the only requirement).
+test "curv_jacobian_positive_c03" {
+  let c = 0.3
+  let mut min_j = 1.0e30
+  for i = 0; i < ny; i = i + 1 {
+    for j = 0; j < nx; j = j + 1 {
+      let jac = curv_jacobian(i, j, c)
+      if jac < min_j { min_j = jac }
+    }
+  }
+  assert_true(min_j > 0.0)
+}
+
+// T145 [Unit / BVA] Boundary nodes are unchanged by the distortion parameter c.
+// At j=0: ξ=0 → x=0;  at j=nx-1: ξ=1 → x=2;  same for all c values.
+test "curv_boundaries_invariant_to_c" {
+  let c_vals = [0.0, 0.3, 1.0, -0.5]
+  let mut ok = true
+  for k = 0; k < 4; k = k + 1 {
+    let c = c_vals[k]
+    for i = 0; i < ny; i = i + 1 {
+      if (curv_x(i, 0, c)      - 0.0).abs() > 1.0e-12 { ok = false }
+      if (curv_x(i, nx - 1, c) - 2.0).abs() > 1.0e-12 { ok = false }
+    }
+  }
+  assert_true(ok)
+}
+
+// T146 [Unit / OBT] Non-orthogonality = 0 at column boundaries j=0 and j=nx-1.
+// At ξ=0 and ξ=1: x_η = 2c·ξ(1-ξ)(1-2η) = 0 → g_12 = 0 → grid is orthogonal.
+test "curv_nonortho_zero_at_xi_boundaries" {
+  let c = 0.5
+  let mut ok = true
+  for i = 1; i < ny - 1; i = i + 1 {
+    let no0 = curv_nonortho(i, 0, c)
+    let no1 = curv_nonortho(i, nx - 1, c)
+    if no0 > 1.0e-12 { ok = false }
+    if no1 > 1.0e-12 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T147 [Unit / OBT] Center node is displaced in +x for c > 0.
+// curv_x(ny/2, nx/2, 0.3) > 1.0  (uniform grid gives exactly 1.0).
+// The bump term 2c·ξ(1-ξ)η(1-η) is maximised near the grid centre where
+// ξ=η=0.5, yielding a positive shift.
+test "curv_center_positive_bump" {
+  let c    = 0.3
+  let ci   = ny / 2
+  let cj   = nx / 2
+  let x_uniform = 2.0 * cj.to_double() / (nx - 1).to_double()
+  let x_curv    = curv_x(ci, cj, c)
+  // curv_x must exceed uniform value (positive bump)
+  assert_true(x_curv > x_uniform)
+  // Sanity: magnitude of distortion is non-trivial (at least 0.01)
+  assert_true(x_curv - x_uniform > 0.01)
+}

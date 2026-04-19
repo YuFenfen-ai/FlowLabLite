@@ -117,7 +117,16 @@
         "get_channel_analytic_u",
         "get_tanh_y_at",
         "get_tanh_dy_at",
-        "get_tanh_mean_dy"
+        "get_tanh_mean_dy",
+        "set_curv_c",
+        "get_curv_c",
+        "get_curv_x_at",
+        "get_curv_y_at",
+        "get_curv_jacobian_at",
+        "get_curv_nonortho_at",
+        "get_curv_g11_at",
+        "get_curv_g12_at",
+        "get_curv_g22_at"
       ],
       "export-memory-name": "memory"
     },
@@ -233,7 +242,16 @@
         "get_channel_analytic_u",
         "get_tanh_y_at",
         "get_tanh_dy_at",
-        "get_tanh_mean_dy"
+        "get_tanh_mean_dy",
+        "set_curv_c",
+        "get_curv_c",
+        "get_curv_x_at",
+        "get_curv_y_at",
+        "get_curv_jacobian_at",
+        "get_curv_nonortho_at",
+        "get_curv_g11_at",
+        "get_curv_g12_at",
+        "get_curv_g22_at"
       ],
       "export-memory-name": "memory"
     }
