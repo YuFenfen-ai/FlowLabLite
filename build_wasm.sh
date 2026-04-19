@@ -11,7 +11,7 @@
 #   section, so the compiled WASM only exports "_start".  This script re-runs
 #   the link step with an explicit "-exported_functions" flag so all 27 getter/
 #   runner functions are visible to the browser.
-
+export PATH="$HOME/.moon/bin:$PATH"
 set -euo pipefail
 
 MOON_HOME="$HOME/.moon"

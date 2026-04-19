@@ -24,43 +24,96 @@ Four independent solvers are provided:
 
 ---
 
+
 ## Code Structure
 
 ```
 FlowLabLite/
 ├── cmd/main/
-│   ├── main.mbt          # All solver code (Chorin + SIMPLE + PCG + MAC) + WASM API
-│   ├── main_bench.mbt    # Micro-benchmark (fib baseline)
+│   ├── main.mbt              # All solver code (Chorin + SIMPLE + PCG + MAC) + WASM API
+│   ├── main_bench.mbt        # Micro-benchmark (fib baseline)
 │   ├── main_wbtest.mbt       # White-box tests T1–T58 (original suite)
-│   ├── main_ext_wbtest.mbt   # White-box tests T59–T83 (extended suite)
+│   ├── main_ext_wbtest.mbt   # White-box tests T59–T83 (extended + I/O)
 │   ├── main.html             # Browser visualization (heatmaps + streamline overlay)
 │   ├── local_viewer.html     # Browser viewer for locally computed JSON (4-solver tabs)
 │   ├── moon.pkg.json         # Package config: imports, link/exports (62 functions)
-│   └── moon.pkg              # Legacy pkg marker (is-main: true) – required by moon tool
+│   └── ...                   # Other solver and I/O modules
+├── cmd/main3d/               # 3D solver (main3d.mbt, main3d.html, etc.)
 ├── lib/
 │   └── moon.pkg.json         # Library package placeholder
-├── docs/
-│   ├── arch.md               # System architecture: layers, modules, data flow
-│   ├── api_reference.md      # All 62 WASM export function signatures
-│   ├── dev_guide.md          # Developer guide + AI-assisted workflow examples
-│   ├── ghia_validation.md    # Numerical validation vs Ghia et al. (1982) benchmark
-│   ├── test_report_20260417.md  # Full 83-test suite validation report
-│   ├── preconditioner_theory.md # PCG preconditioner math (DILU/DIC/GAMG)
-│   ├── preconditioner_plan.md   # Preconditioner implementation plan
-│   ├── flow.md               # Execution flow diagrams (Mermaid)
-│   ├── validation_report.md  # Internal: Chorin v0.0.1 vs HEAD consistency
-│   ├── design_pcg_solver.md  # PCG solver design notes
-│   ├── cfd_terminology.md    # CFD glossary
-│   ├── dev_notes_20260415.md # Session notes: SIMPLE + timing
-│   └── dev_notes_20260416.md # Session notes: PCG + MAC staggered grid
-├── examples/
-│   ├── 01_cli_baseline/      # Example: CLI run + JSON output
-│   └── 02_ai_workflow/       # Example: AI-assisted QUICK scheme generation
-├── INSTALL.md                # Platform-specific build & deploy instructions
-├── moon.mod.json             # Module manifest
-├── build_wasm.sh             # Build script: re-links WASM with -exported_functions
-└── run_local.sh              # Run solver locally + extract JSON results for viewer
+├── docs/                     # Documentation (see below for details)
+├── examples/                 # Example CLI and AI workflow
+├── build_wasm.sh             # 2D WASM build script (full export)
+├── build_wasm_3d.sh          # 3D WASM build script
+├── run_local.sh              # Run solver locally + extract JSON results
+├── server.js                 # Node.js static server (npm alternative to python)
+├── LICENSE                   # Apache-2.0
+└── ...
 ```
+
+---
+
+
+## Test Suite
+
+**165 tests, all passing** (`moon test --target wasm`)
+
+- `cmd/main/main_wbtest.mbt` — T1–T58 (core/physics/preconditioner)
+- `cmd/main/main_ext_wbtest.mbt` — T59–T165 (unit/integration/system/regression/I/O/3D)
+
+详见 [docs/test_report_20260417.md](docs/test_report_20260417.md) 及 [docs/test_report_io_20260418.md](docs/test_report_io_20260418.md)
+
+---
+
+## Runtime & Build Environment
+
+| Tool/Env         | Minimum Version | Install/Usage |
+|------------------|-----------------|--------------|
+| moon (MoonBit)   | 0.1.20260309    | [官网](https://www.moonbitlang.com/download/) |
+| moonc (compiler) | 0.8.3           | bundled      |
+| node             | 18+             | [Node.js官网](https://nodejs.org/) (for npm server) |
+| python           | 3.x             | (for python http.server) |
+| Chrome/Edge/Brave| 115+            | 浏览器支持 wasm-gc stringref |
+| Any HTTP server  |                 | 推荐 python 或 node (server.js) |
+
+### 启动本地服务
+
+1. **Python**:
+	```bash
+	python -m http.server 8080
+	# 打开 http://localhost:8080/cmd/main/main.html
+	```
+2. **Node.js (npm server)**:
+	```bash
+	npm install
+	node server.js 8080
+	# 或直接 node server.js
+	# 打开 http://localhost:8080/cmd/main/main.html
+	```
+
+---
+
+## docs/ 目录文件简介
+
+| 文件 | 简要说明 |
+|---|---|
+| [arch.md](docs/arch.md) | 系统架构分层、模块、数据流 |
+| [api_reference.md](docs/api_reference.md) | 所有WASM导出函数签名说明 |
+| [dev_guide.md](docs/dev_guide.md) | 开发环境、AI辅助开发流程 |
+| [ghia_validation.md](docs/ghia_validation.md) | Ghia(1982)数值基准验证 |
+| [test_report_20260417.md](docs/test_report_20260417.md) | 83测试用例详细报告 |
+| [test_report_io_20260418.md](docs/test_report_io_20260418.md) | I/O模块8个新增测试报告 |
+| [preconditioner_theory.md](docs/preconditioner_theory.md) | 预条件器理论推导 |
+| [preconditioner_plan.md](docs/preconditioner_plan.md) | 预条件器实现计划 |
+| [flow.md](docs/flow.md) | 执行流程图（Mermaid）|
+| [validation_report.md](docs/validation_report.md) | 版本间一致性验证 |
+| [design_pcg_solver.md](docs/design_pcg_solver.md) | PCG求解器设计说明 |
+| [cfd_terminology.md](docs/cfd_terminology.md) | CFD术语表 |
+| [SKILL.md](docs/SKILL.md) | 常见bug与架构决策 |
+| [solver_monitor.md](docs/solver_monitor.md) | 监控量定义与说明 |
+| [theory.md](docs/theory.md) | 理论推导与背景 |
+
+---
 
 ### Key source file: `cmd/main/main.mbt`
 
@@ -147,7 +200,7 @@ moon test --target wasm    # runs all 83 tests (original T1–T58 + extended T59
 
 Expected output:
 ```
-Total tests: 83, passed: 83, failed: 0.
+Total tests: 83, passed: 83, failed: 0. #latest version: Total tests: 165
 ```
 
 ### 4. Build the WASM binary
