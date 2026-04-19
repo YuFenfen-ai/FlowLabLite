@@ -1,0 +1,51 @@
+{
+  "import": [],
+  "link": {
+    "wasm-gc": {
+      "exports": [
+        "init_3d",
+        "run_3d_n_steps",
+        "get_3d_step_count",
+        "get_3d_nx",
+        "get_3d_ny",
+        "get_3d_nz",
+        "get_3d_dx",
+        "get_3d_dy",
+        "get_3d_dz",
+        "get_u3d_at",
+        "get_v3d_at",
+        "get_w3d_at",
+        "get_p3d_at",
+        "get_3d_divergence_norm",
+        "get_3d_max_u",
+        "get_3d_max_v",
+        "get_3d_max_w",
+        "get_3d_max_speed"
+      ],
+      "export-memory-name": "memory"
+    },
+    "wasm": {
+      "exports": [
+        "init_3d",
+        "run_3d_n_steps",
+        "get_3d_step_count",
+        "get_3d_nx",
+        "get_3d_ny",
+        "get_3d_nz",
+        "get_3d_dx",
+        "get_3d_dy",
+        "get_3d_dz",
+        "get_u3d_at",
+        "get_v3d_at",
+        "get_w3d_at",
+        "get_p3d_at",
+        "get_3d_divergence_norm",
+        "get_3d_max_u",
+        "get_3d_max_v",
+        "get_3d_max_w",
+        "get_3d_max_speed"
+      ],
+      "export-memory-name": "memory"
+    }
+  }
+}

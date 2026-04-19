@@ -1,0 +1,150 @@
+// ── 3D Lid-Driven Cavity — WASM API + Local Runner (Step 5) ──────────────────
+
+// ── Global state (holder pattern for future runtime resize) ───────────────────
+let g_u3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_v3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_w3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_p3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+
+// Scratch arrays allocated once; reused every step to avoid GC pressure.
+let g_un3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_vn3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_wn3 : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_b3  : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+
+let g_steps3 : Array[Int] = [0]
+
+// ── Grid accessors ────────────────────────────────────────────────────────────
+pub fn get_3d_nx() -> Int    { nx3 }
+pub fn get_3d_ny() -> Int    { ny3 }
+pub fn get_3d_nz() -> Int    { nz3 }
+pub fn get_3d_dx() -> Double { dx3 }
+pub fn get_3d_dy() -> Double { dy3 }
+pub fn get_3d_dz() -> Double { dz3 }
+pub fn get_3d_step_count() -> Int { g_steps3[0] }
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+pub fn init_3d() -> Unit {
+  g_steps3[0] = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        g_u3[0][i][j][k] = 0.0
+        g_v3[0][i][j][k] = 0.0
+        g_w3[0][i][j][k] = 0.0
+        g_p3[0][i][j][k] = 0.0
+        g_un3[0][i][j][k] = 0.0
+        g_vn3[0][i][j][k] = 0.0
+        g_wn3[0][i][j][k] = 0.0
+        g_b3[0][i][j][k]  = 0.0
+      }
+    }
+  }
+}
+
+// ── Run ───────────────────────────────────────────────────────────────────────
+pub fn run_3d_n_steps(n : Int) -> Unit {
+  for _k = 0; _k < n; _k = _k + 1 {
+    chorin_step_3d(
+      g_u3[0], g_v3[0], g_w3[0], g_p3[0],
+      g_un3[0], g_vn3[0], g_wn3[0], g_b3[0],
+    )
+  }
+  g_steps3[0] = g_steps3[0] + n
+}
+
+// ── Field accessors ───────────────────────────────────────────────────────────
+pub fn get_u3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_u3[0][i][j][k]
+  } else { 0.0 }
+}
+pub fn get_v3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_v3[0][i][j][k]
+  } else { 0.0 }
+}
+pub fn get_w3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_w3[0][i][j][k]
+  } else { 0.0 }
+}
+pub fn get_p3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_p3[0][i][j][k]
+  } else { 0.0 }
+}
+
+pub fn get_3d_max_u() -> Double {
+  let mut m = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let v = g_u3[0][i][j][k].abs()
+        if v > m { m = v }
+      }
+    }
+  }
+  m
+}
+pub fn get_3d_max_v() -> Double {
+  let mut m = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let v = g_v3[0][i][j][k].abs()
+        if v > m { m = v }
+      }
+    }
+  }
+  m
+}
+pub fn get_3d_max_w() -> Double {
+  let mut m = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let v = g_w3[0][i][j][k].abs()
+        if v > m { m = v }
+      }
+    }
+  }
+  m
+}
+pub fn get_3d_max_speed() -> Double {
+  let mut m = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let u = g_u3[0][i][j][k]
+        let v = g_v3[0][i][j][k]
+        let w = g_w3[0][i][j][k]
+        let s = (u * u + v * v + w * w).sqrt()
+        if s > m { m = s }
+      }
+    }
+  }
+  m
+}
+
+pub fn get_3d_divergence_norm() -> Double {
+  let mut sum = 0.0
+  let count = (ny3 - 2) * (nx3 - 2) * (nz3 - 2)
+  for i = 1; i < ny3 - 1; i = i + 1 {
+    for j = 1; j < nx3 - 1; j = j + 1 {
+      for k = 1; k < nz3 - 1; k = k + 1 {
+        let du = (g_u3[0][i][j + 1][k] - g_u3[0][i][j - 1][k]) / (2.0 * dx3)
+        let dv = (g_v3[0][i + 1][j][k] - g_v3[0][i - 1][j][k]) / (2.0 * dy3)
+        let dw = (g_w3[0][i][j][k + 1] - g_w3[0][i][j][k - 1]) / (2.0 * dz3)
+        sum = sum + (du + dv + dw).abs()
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+// ── Note ─────────────────────────────────────────────────────────────────────
+// cmd/main3d is a WASM-API-only package; it has no fn main (only cmd/main
+// may be the single entry-point package in this module).
+// Use `moon test --target wasm` to exercise the 3D solver via white-box tests,
+// or load cmd/main3d/main3d.wasm in the browser via main3d.html.
