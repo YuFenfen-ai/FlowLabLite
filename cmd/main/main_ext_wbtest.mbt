@@ -1313,3 +1313,59 @@ test "rk3_vortex_sign_after_200_steps" {
   let v_cr = get_v_rk3_at(ny / 2, 3 * nx / 4)
   assert_true(v_cr < 0.0)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// R. FVM-SIMPLE Solver (Step 1)  T118–T122
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T118 [Unit / BVA] After init_fvm(), all cells must be zero.
+test "fvm_init_zero" {
+  init_fvm()
+  let mid = ny / 2
+  assert_true(get_u_fvm_at(mid, mid) == 0.0)
+  assert_true(get_v_fvm_at(mid, mid) == 0.0)
+  assert_true(get_p_fvm_at(mid, mid) == 0.0)
+  assert_true(get_fvm_step_count() == 0)
+}
+
+// T119 [Integration / BVA] After 1 FVM iteration, lid BC u=1 is maintained.
+// Velocity correction and pressure BCs must not disturb Dirichlet boundaries.
+test "fvm_lid_bc_after_one_iter" {
+  init_fvm()
+  run_fvm_n_iter(1)
+  let mut ok = true
+  for j = 0; j < nx; j = j + 1 {
+    if get_u_fvm_at(ny - 1, j) != 1.0 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T120 [System / OBT] After 100 iterations, divergence norm is below 0.5.
+// The FVM-SIMPLE pressure-correction step must meaningfully reduce mass imbalance.
+test "fvm_divergence_small_after_100_iters" {
+  init_fvm()
+  run_fvm_n_iter(100)
+  let div = get_fvm_divergence_norm()
+  assert_true(div < 0.5)
+}
+
+// T121 [System / OBT] After 300 iterations, v at centre-right is negative.
+// FVM-SIMPLE must reproduce the same counter-clockwise vortex as all other solvers.
+test "fvm_vortex_sign_after_300_iters" {
+  init_fvm()
+  run_fvm_n_iter(300)
+  let v_cr = get_v_fvm_at(ny / 2, 3 * nx / 4)
+  assert_true(v_cr < 0.0)
+}
+
+// T122 [System / Isolation] Running FVM must not mutate Chorin global state.
+// Verifies that g_u_fvm and g_u are completely independent arrays.
+test "fvm_independent_from_chorin" {
+  init_simulation()
+  run_n_steps(50)
+  let u_before = get_u_at(ny / 2, nx / 2)
+  init_fvm()
+  run_fvm_n_iter(50)
+  let u_after = get_u_at(ny / 2, nx / 2)
+  assert_true((u_before - u_after).abs() < 1.0e-14)
+}

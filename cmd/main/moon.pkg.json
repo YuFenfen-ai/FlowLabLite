@@ -76,7 +76,14 @@
         "get_u_rk3_at",
         "get_v_rk3_at",
         "get_p_rk3_at",
-        "get_rk3_divergence_norm"
+        "get_rk3_divergence_norm",
+        "init_fvm",
+        "run_fvm_n_iter",
+        "get_fvm_step_count",
+        "get_u_fvm_at",
+        "get_v_fvm_at",
+        "get_p_fvm_at",
+        "get_fvm_divergence_norm"
       ],
       "export-memory-name": "memory"
     },
@@ -151,7 +158,14 @@
         "get_u_rk3_at",
         "get_v_rk3_at",
         "get_p_rk3_at",
-        "get_rk3_divergence_norm"
+        "get_rk3_divergence_norm",
+        "init_fvm",
+        "run_fvm_n_iter",
+        "get_fvm_step_count",
+        "get_u_fvm_at",
+        "get_v_fvm_at",
+        "get_p_fvm_at",
+        "get_fvm_divergence_norm"
       ],
       "export-memory-name": "memory"
     }
