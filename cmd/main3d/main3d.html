@@ -109,6 +109,14 @@
   <button id="btnRun">▶ Run</button>
   <button id="btnReset" class="sec">↺ Reset</button>
   <div class="ctrl-sep"></div>
+  <label class="ctrl-lbl">Solver:
+    <select id="solverSel">
+      <option value="gs">Chorin-GS (20 sweeps)</option>
+      <option value="pcg">Chorin-PCG (Jacobi-CG)</option>
+      <option value="simple">SIMPLE (α_p=0.3, PCG)</option>
+    </select>
+  </label>
+  <div class="ctrl-sep"></div>
   <label class="ctrl-lbl">Field:
     <select id="fieldSel">
       <option value="speed">Speed |U| m/s</option>
@@ -132,7 +140,7 @@
   <div class="ctrl-sep"></div>
   <span class="stat">Steps: <strong id="stepCnt">0</strong></span>
   <span class="stat">Max speed: <strong id="maxSpd">—</strong></span>
-  <span class="stat">Max u: <strong id="maxU">—</strong></span>
+  <span class="stat" id="extraStatLabel"><strong id="maxU">—</strong></span>
   <span class="stat">Div: <strong id="divN">—</strong></span>
 </div>
 
@@ -231,18 +239,61 @@ const FIELDS = {
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   WASM field accessor
+   Solver metadata — maps solver key → WASM functions
 ═══════════════════════════════════════════════════════════════════════════ */
-function fieldVal(w, field, i, j, k) {
+const SOLVERS = {
+  gs: {
+    init:     w => w.init_3d(),
+    runN:     (w,n) => w.run_3d_n_steps(n),
+    steps:    w => w.get_3d_step_count(),
+    maxSpd:   w => w.get_3d_max_speed(),
+    divNorm:  w => w.get_3d_divergence_norm(),
+    getU:     (w,i,j,k) => w.get_u3d_at(i,j,k),
+    getV:     (w,i,j,k) => w.get_v3d_at(i,j,k),
+    getW:     (w,i,j,k) => w.get_w3d_at(i,j,k),
+    getP:     (w,i,j,k) => w.get_p3d_at(i,j,k),
+    extraStat: w => `GS sweeps: 20`,
+  },
+  pcg: {
+    init:     w => w.init_3d_pcg(),
+    runN:     (w,n) => w.run_3d_pcg_n_steps(n),
+    steps:    w => w.get_3d_pcg_step_count(),
+    maxSpd:   w => w.get_3d_pcg_max_speed(),
+    divNorm:  w => w.get_3d_pcg_divergence_norm(),
+    getU:     (w,i,j,k) => w.get_u3d_pcg_at(i,j,k),
+    getV:     (w,i,j,k) => w.get_v3d_pcg_at(i,j,k),
+    getW:     (w,i,j,k) => w.get_w3d_pcg_at(i,j,k),
+    getP:     (w,i,j,k) => w.get_p3d_pcg_at(i,j,k),
+    extraStat: w => `CG iters: ${w.get_3d_pcg_last_iters()}`,
+  },
+  simple: {
+    init:     w => w.init_3d_simple(),
+    runN:     (w,n) => w.run_3d_simple_n_iter(n),
+    steps:    w => w.get_3d_simple_step_count(),
+    maxSpd:   w => w.get_3d_simple_max_speed(),
+    divNorm:  w => w.get_3d_simple_divergence_norm(),
+    getU:     (w,i,j,k) => w.get_u3d_simple_at(i,j,k),
+    getV:     (w,i,j,k) => w.get_v3d_simple_at(i,j,k),
+    getW:     (w,i,j,k) => w.get_w3d_simple_at(i,j,k),
+    getP:     (w,i,j,k) => w.get_p3d_simple_at(i,j,k),
+    extraStat: w => `PCG iters: ${w.get_3d_simple_last_iters()} · α_p=0.3`,
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WASM field accessor (delegates to active solver)
+═══════════════════════════════════════════════════════════════════════════ */
+function fieldVal(w, solver, field, i, j, k) {
+  const s = SOLVERS[solver];
   switch (field) {
     case 'speed': {
-      const u=w.get_u3d_at(i,j,k), v=w.get_v3d_at(i,j,k), ww=w.get_w3d_at(i,j,k);
+      const u=s.getU(w,i,j,k), v=s.getV(w,i,j,k), ww=s.getW(w,i,j,k);
       return Math.sqrt(u*u + v*v + ww*ww);
     }
-    case 'u': return w.get_u3d_at(i,j,k);
-    case 'v': return w.get_v3d_at(i,j,k);
-    case 'w': return w.get_w3d_at(i,j,k);
-    default:  return w.get_p3d_at(i,j,k);
+    case 'u': return s.getU(w,i,j,k);
+    case 'v': return s.getV(w,i,j,k);
+    case 'w': return s.getW(w,i,j,k);
+    default:  return s.getP(w,i,j,k);
   }
 }
 
@@ -266,7 +317,7 @@ function gridIJK(axis, fixedIdx, a, b, gridH) {
    Slice renderer
    Returns {vmin, vmax} for legend.
 ═══════════════════════════════════════════════════════════════════════════ */
-function renderSlice(canvas, w, field, axis, fixedIdx, showArrows) {
+function renderSlice(canvas, w, solver, field, axis, fixedIdx, showArrows) {
   const nx = w.get_3d_nx(), ny = w.get_3d_ny(), nz = w.get_3d_nz();
   const ctx = canvas.getContext('2d');
   const cw = canvas.width, ch = canvas.height;
@@ -282,7 +333,7 @@ function renderSlice(canvas, w, field, axis, fixedIdx, showArrows) {
   for (let a = 0; a < gridH; a++) {
     for (let b = 0; b < gridW; b++) {
       const [i,j,k] = gridIJK(axis, fixedIdx, a, b, gridH);
-      const v = fieldVal(w, field, i, j, k);
+      const v = fieldVal(w, solver, field, i, j, k);
       vals[a * gridW + b] = v;
       if (v < vmin) vmin = v;
       if (v > vmax) vmax = v;
@@ -325,25 +376,22 @@ function renderSlice(canvas, w, field, axis, fixedIdx, showArrows) {
 
   // ── Velocity arrows ────────────────────────────────────────────────────
   if (showArrows) {
-    const maxSpd = w.get_3d_max_speed() || 1;
+    const s3d = SOLVERS[solver];
+    const maxSpd = s3d.maxSpd(w) || 1;
     const arrowScale = cw1 * 2.0 / maxSpd;
     for (let a = 1; a < gridH-1; a += 2) {
       for (let b = 1; b < gridW-1; b += 2) {
         const [i,j,k] = gridIJK(axis, fixedIdx, a, b, gridH);
         let vx, vy;
-        // Project 3D velocity onto 2D slice plane
         if (axis === 'xz') {
-          // canvas-x = x(j), canvas-y = z(k, flipped) → show u,w
-          vx =  w.get_u3d_at(i,j,k);
-          vy = -w.get_w3d_at(i,j,k);  // negative: k increases upward, canvas-y increases downward
+          vx =  s3d.getU(w,i,j,k);
+          vy = -s3d.getW(w,i,j,k);
         } else if (axis === 'xy') {
-          // canvas-x = x(j), canvas-y = y(i, flipped) → show u,v
-          vx =  w.get_u3d_at(i,j,k);
-          vy = -w.get_v3d_at(i,j,k);
+          vx =  s3d.getU(w,i,j,k);
+          vy = -s3d.getV(w,i,j,k);
         } else {
-          // YZ: canvas-x = z(k), canvas-y = y(i, flipped) → show w,v
-          vx =  w.get_w3d_at(i,j,k);
-          vy = -w.get_v3d_at(i,j,k);
+          vx =  s3d.getW(w,i,j,k);
+          vy = -s3d.getV(w,i,j,k);
         }
         const cx = (b + 0.5) * cw1, cy = (a + 0.5) * ch1;
         const dx = vx * arrowScale, dy = vy * arrowScale;
@@ -397,24 +445,30 @@ function drawLegend(field, vmin, vmax) {
 /* ═══════════════════════════════════════════════════════════════════════════
    Render all three slices
 ═══════════════════════════════════════════════════════════════════════════ */
+function activeSolver() {
+  return document.getElementById('solverSel').value;
+}
+
 function renderAll() {
   if (!wasmExports) return;
-  const w     = wasmExports;
-  const field = document.getElementById('fieldSel').value;
+  const w      = wasmExports;
+  const solver = activeSolver();
+  const s3d    = SOLVERS[solver];
+  const field  = document.getElementById('fieldSel').value;
   const arrows = document.getElementById('chkArrows').checked;
   const nx = w.get_3d_nx(), ny = w.get_3d_ny(), nz = w.get_3d_nz();
   const midI = (ny/2)|0, midK = (nz/2)|0, midJ = (nx/2)|0;
 
   const { vmin, vmax } = renderSlice(
-    document.getElementById('cvXZ'), w, field, 'xz', midI, arrows);
-  renderSlice(document.getElementById('cvXY'), w, field, 'xy', midK, arrows);
-  renderSlice(document.getElementById('cvYZ'), w, field, 'yz', midJ, arrows);
+    document.getElementById('cvXZ'), w, solver, field, 'xz', midI, arrows);
+  renderSlice(document.getElementById('cvXY'), w, solver, field, 'xy', midK, arrows);
+  renderSlice(document.getElementById('cvYZ'), w, solver, field, 'yz', midJ, arrows);
   drawLegend(field, vmin, vmax);
 
-  document.getElementById('stepCnt').textContent = w.get_3d_step_count();
-  document.getElementById('maxSpd').textContent  = w.get_3d_max_speed().toFixed(4);
-  document.getElementById('maxU').textContent    = w.get_3d_max_u().toFixed(4);
-  document.getElementById('divN').textContent    = w.get_3d_divergence_norm().toExponential(2);
+  document.getElementById('stepCnt').textContent = s3d.steps(w);
+  document.getElementById('maxSpd').textContent  = s3d.maxSpd(w).toFixed(4);
+  document.getElementById('maxU').textContent    = s3d.extraStat(w);
+  document.getElementById('divN').textContent    = s3d.divNorm(w).toExponential(2);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -425,7 +479,7 @@ let wasmExports = null, running = false, animId = null;
 function simStep() {
   if (!wasmExports || !running) return;
   const n = parseInt(document.getElementById('stepsSel').value, 10);
-  wasmExports.run_3d_n_steps(n);
+  SOLVERS[activeSolver()].runN(wasmExports, n);
   renderAll();
   animId = requestAnimationFrame(simStep);
 }
@@ -454,11 +508,19 @@ btnReset.addEventListener('click', () => {
   if (!wasmExports) return;
   running = false; cancelAnimationFrame(animId);
   btnRun.textContent = '▶ Run';
-  wasmExports.init_3d();
+  SOLVERS[activeSolver()].init(wasmExports);
   renderAll();
   setStatus('Simulation reset. Press ▶ Run to start.', 'ok');
 });
 
+document.getElementById('solverSel').addEventListener('change', () => {
+  if (!wasmExports) return;
+  running = false; cancelAnimationFrame(animId);
+  btnRun.textContent = '▶ Run';
+  SOLVERS[activeSolver()].init(wasmExports);
+  renderAll();
+  setStatus(`Switched to ${document.getElementById('solverSel').selectedOptions[0].text}. Press ▶ Run.`, 'ok');
+});
 document.getElementById('fieldSel').addEventListener('change', renderAll);
 document.getElementById('chkArrows').addEventListener('change', renderAll);
 
@@ -496,9 +558,9 @@ async function loadWasm() {
   try {
     const result = await WebAssembly.instantiate(bytes, imports);
     wasmExports = result.instance.exports;
-    wasmExports.init_3d();
+    SOLVERS[activeSolver()].init(wasmExports);
     renderAll();
-    setStatus('WASM loaded — 21³ grid ready. Press ▶ Run to start simulation.', 'ok');
+    setStatus('WASM loaded — 21³ grid ready. Select solver and press ▶ Run.', 'ok');
   } catch (e) {
     console.error(e);
     setStatus('WASM instantiation error: ' + e.message, 'err');

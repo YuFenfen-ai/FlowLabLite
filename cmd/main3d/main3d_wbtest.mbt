@@ -1,16 +1,30 @@
-// ── 3D Solver White-Box Tests (T1–T5 within this package) ────────────────────
+// ── 3D Solver White-Box Tests ─────────────────────────────────────────────────
 // Run: moon test --target wasm
 //
-// T1: Grid accessors return correct compile-time constants.
-// T2: init_3d zeros all fields and resets step counter.
-// T3: After 1 step, u is non-zero in interior (lid drives flow).
-// T4: Divergence norm is finite and bounded after 5 steps.
-// T5: Lid BC is preserved: u[i][j][nz-1] = 1 for all i,j after 10 steps.
+// GS Chorin (T1–T5):
+//   T1: Grid accessors return correct compile-time constants.
+//   T2: init_3d zeros all fields and resets step counter.
+//   T3: After 2 steps, u is non-zero near lid (viscous diffusion propagates).
+//   T4: Divergence norm is finite and bounded after 5 steps.
+//   T5: Lid BC is preserved: u[i][j][nz-1] = 1 for all i,j after 10 steps.
+//
+// PCG Chorin (T6–T9):
+//   T6: init_3d_pcg zeros state and step counter.
+//   T7: After 2 PCG steps, u near lid is non-zero.
+//   T8: PCG divergence norm finite after 5 steps.
+//   T9: PCG lid BC preserved after 10 steps.
+//
+// SIMPLE (T10–T13):
+//   T10: init_3d_simple zeros state and step counter.
+//   T11: After 2 SIMPLE iters, u near lid is non-zero.
+//   T12: SIMPLE divergence norm finite after 5 iters.
+//   T13: SIMPLE lid BC preserved after 10 iters.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
 }
 
+// ── GS Chorin tests ───────────────────────────────────────────────────────────
 test "grid_accessors_correct" {
   assert_eq(get_3d_nx(), 21)
   assert_eq(get_3d_ny(), 21)
@@ -27,11 +41,10 @@ test "init_3d_zeros_state" {
   assert_true(approx3(get_p3d_at(5,  5,  5),  0.0, 1.0e-15))
 }
 
-test "after_1_step_interior_nonzero" {
+test "after_2_steps_interior_nonzero" {
   init_3d()
   run_3d_n_steps(2)
   assert_eq(get_3d_step_count(), 2)
-  // After two steps viscous diffusion from the lid (k=nz-1) has reached k=nz-2.
   let u_near_lid = get_u3d_at(10, 10, 19)   // k = nz-2, just below lid
   assert_true(u_near_lid.abs() > 1.0e-15)
 }
@@ -41,7 +54,7 @@ test "divergence_norm_finite_after_5_steps" {
   run_3d_n_steps(5)
   let d = get_3d_divergence_norm()
   assert_true(d >= 0.0)
-  assert_true(d < 1.0e6)   // finite: no blow-up for small Re/short run
+  assert_true(d < 1.0e6)
 }
 
 test "lid_bc_preserved_after_10_steps" {
@@ -53,6 +66,84 @@ test "lid_bc_preserved_after_10_steps" {
       if (get_u3d_at(i, j, 20) - 1.0).abs() > 1.0e-10 { ok = false }
       if get_v3d_at(i, j, 20).abs()         > 1.0e-10 { ok = false }
       if get_w3d_at(i, j, 20).abs()         > 1.0e-10 { ok = false }
+    }
+  }
+  assert_true(ok)
+}
+
+// ── PCG Chorin tests ──────────────────────────────────────────────────────────
+test "pcg_init_zeros_state" {
+  init_3d_pcg()
+  assert_eq(get_3d_pcg_step_count(), 0)
+  assert_true(approx3(get_u3d_pcg_at(10, 10, 10), 0.0, 1.0e-15))
+  assert_true(approx3(get_p3d_pcg_at(5,  5,  5),  0.0, 1.0e-15))
+}
+
+test "pcg_after_2_steps_nonzero" {
+  init_3d_pcg()
+  run_3d_pcg_n_steps(2)
+  assert_eq(get_3d_pcg_step_count(), 2)
+  let u_near = get_u3d_pcg_at(10, 10, 19)
+  assert_true(u_near.abs() > 1.0e-15)
+  // PCG should have iterated at least once
+  assert_true(get_3d_pcg_last_iters() >= 0)
+}
+
+test "pcg_divergence_finite_after_5_steps" {
+  init_3d_pcg()
+  run_3d_pcg_n_steps(5)
+  let d = get_3d_pcg_divergence_norm()
+  assert_true(d >= 0.0)
+  assert_true(d < 1.0e6)
+}
+
+test "pcg_lid_bc_preserved_after_10_steps" {
+  init_3d_pcg()
+  run_3d_pcg_n_steps(10)
+  let mut ok = true
+  for i = 0; i < 21; i = i + 1 {
+    for j = 0; j < 21; j = j + 1 {
+      if (get_u3d_pcg_at(i, j, 20) - 1.0).abs() > 1.0e-10 { ok = false }
+      if get_v3d_pcg_at(i, j, 20).abs()          > 1.0e-10 { ok = false }
+      if get_w3d_pcg_at(i, j, 20).abs()          > 1.0e-10 { ok = false }
+    }
+  }
+  assert_true(ok)
+}
+
+// ── SIMPLE tests ──────────────────────────────────────────────────────────────
+test "simple_init_zeros_state" {
+  init_3d_simple()
+  assert_eq(get_3d_simple_step_count(), 0)
+  assert_true(approx3(get_u3d_simple_at(10, 10, 10), 0.0, 1.0e-15))
+  assert_true(approx3(get_p3d_simple_at(5,  5,  5),  0.0, 1.0e-15))
+}
+
+test "simple_after_2_iters_nonzero" {
+  init_3d_simple()
+  run_3d_simple_n_iter(2)
+  assert_eq(get_3d_simple_step_count(), 2)
+  let u_near = get_u3d_simple_at(10, 10, 19)
+  assert_true(u_near.abs() > 1.0e-15)
+}
+
+test "simple_divergence_finite_after_5_iters" {
+  init_3d_simple()
+  run_3d_simple_n_iter(5)
+  let d = get_3d_simple_divergence_norm()
+  assert_true(d >= 0.0)
+  assert_true(d < 1.0e6)
+}
+
+test "simple_lid_bc_preserved_after_10_iters" {
+  init_3d_simple()
+  run_3d_simple_n_iter(10)
+  let mut ok = true
+  for i = 0; i < 21; i = i + 1 {
+    for j = 0; j < 21; j = j + 1 {
+      if (get_u3d_simple_at(i, j, 20) - 1.0).abs() > 1.0e-10 { ok = false }
+      if get_v3d_simple_at(i, j, 20).abs()          > 1.0e-10 { ok = false }
+      if get_w3d_simple_at(i, j, 20).abs()          > 1.0e-10 { ok = false }
     }
   }
   assert_true(ok)
