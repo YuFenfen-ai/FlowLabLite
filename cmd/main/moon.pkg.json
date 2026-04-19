@@ -104,7 +104,17 @@
         "get_v_bous_at",
         "get_p_bous_at",
         "get_phi_bous_at",
-        "get_bous_nusselt"
+        "get_bous_nusselt",
+        "init_channel",
+        "set_channel_fx",
+        "set_channel_nu",
+        "get_channel_fx",
+        "run_channel_n_steps",
+        "get_channel_step_count",
+        "get_u_channel_at",
+        "get_v_channel_at",
+        "get_p_channel_at",
+        "get_channel_analytic_u"
       ],
       "export-memory-name": "memory"
     },
@@ -207,7 +217,17 @@
         "get_v_bous_at",
         "get_p_bous_at",
         "get_phi_bous_at",
-        "get_bous_nusselt"
+        "get_bous_nusselt",
+        "init_channel",
+        "set_channel_fx",
+        "set_channel_nu",
+        "get_channel_fx",
+        "run_channel_n_steps",
+        "get_channel_step_count",
+        "get_u_channel_at",
+        "get_v_channel_at",
+        "get_p_channel_at",
+        "get_channel_analytic_u"
       ],
       "export-memory-name": "memory"
     }

@@ -1535,3 +1535,83 @@ test "bous_independent_from_chorin" {
   let u_after = get_u_at(ny / 2, nx / 2)
   assert_true((u_after - u_snap).abs() < 1.0e-14)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// U. BC Library + Periodic Channel Flow (Step 8)  T133–T137
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T133 [Unit / EP] neumann_bottom: after applying, phi[0][j] == phi[1][j].
+// Verifies that the zero-gradient boundary condition is enforced correctly.
+test "neumann_bottom_correct" {
+  let nr = 5
+  let nc = 5
+  let phi = create_zeros_2d(nr, nc)
+  // Set non-trivial interior values so phi[1][j] != 0
+  for j = 0; j < nc; j = j + 1 { phi[1][j] = (j + 1).to_double() * 0.1 }
+  neumann_bottom(phi, nr, nc)
+  let mut ok = true
+  for j = 0; j < nc; j = j + 1 {
+    if (phi[0][j] - phi[1][j]).abs() > 1.0e-14 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T134 [Unit / EP] periodic_lr: after applying, phi[i][0] == phi[i][nc-2]
+// and phi[i][nc-1] == phi[i][1] for all rows.
+test "periodic_lr_wrap_correct" {
+  let nr = 5
+  let nc = 7
+  let phi = create_zeros_2d(nr, nc)
+  // Fill interior columns 1..nc-2 with distinct values
+  for i = 0; i < nr; i = i + 1 {
+    for j = 1; j < nc - 1; j = j + 1 {
+      phi[i][j] = (i * nc + j).to_double()
+    }
+  }
+  periodic_lr(phi, nr, nc)
+  let mut ok = true
+  for i = 0; i < nr; i = i + 1 {
+    if (phi[i][0]      - phi[i][nc - 2]).abs() > 1.0e-14 { ok = false }
+    if (phi[i][nc - 1] - phi[i][1]).abs()      > 1.0e-14 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T135 [Unit / BVA] init_channel: all velocity/pressure cells are zero
+// and step counter is reset.
+test "channel_init_zero" {
+  init_channel()
+  let mid = ny / 2
+  assert_true(get_u_channel_at(mid, mid) == 0.0)
+  assert_true(get_v_channel_at(mid, mid) == 0.0)
+  assert_true(get_channel_step_count() == 0)
+}
+
+// T136 [System / Physics] Poiseuille profile: after running 500 steps with
+// f_x=0.1, ν=0.1, the u-velocity at mid-channel must exceed u at the
+// first interior row (parabolic profile, centre faster than near wall).
+// This validates body force integration and periodic x-BC implementation.
+// Exact Poiseuille at steady state: u_max = f_x·H²/(8ν) = 0.5 at y=H/2.
+test "channel_parabolic_profile_forms" {
+  init_channel()
+  // Default f_x = 0.1, nu = 0.1 → u_max = 0.5
+  run_channel_n_steps(500)
+  let u_mid  = get_u_channel_at(ny / 2, nx / 2)   // centre of channel
+  let u_near = get_u_channel_at(1,      nx / 2)    // first row above bottom wall
+  // Centre must be faster than near-wall (parabolic)
+  assert_true(u_mid > u_near)
+  // Both must be positive (body force drives flow in +x direction)
+  assert_true(u_mid  > 0.0)
+  assert_true(u_near > 0.0)
+}
+
+// T137 [System / Isolation] Channel solver state is independent of Chorin.
+// Running channel_n_steps must not change g_u (Chorin global array).
+test "channel_independent_from_chorin" {
+  init_simulation()
+  run_n_steps(50)
+  let u_snap = get_u_at(ny / 2, nx / 2)
+  init_channel()
+  run_channel_n_steps(50)
+  assert_true((get_u_at(ny / 2, nx / 2) - u_snap).abs() < 1.0e-14)
+}
