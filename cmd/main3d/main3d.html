@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FlowLabLite 3D Lid-Driven Cavity — MoonBit / WebAssembly slice visualizer">
+  <title>FlowLabLite – 3D Cavity (MoonBit / WASM)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --c-bg:      #0f172a;
+      --c-surface: #1e293b;
+      --c-surf2:   #334155;
+      --c-border:  rgba(255,255,255,0.12);
+      --c-text:    #e2e8f0;
+      --c-muted:   #94a3b8;
+      --c-accent:  #3b82f6;
+      --c-ok:      #22c55e;
+      --c-err:     #ef4444;
+    }
+    body { background:var(--c-bg); color:var(--c-text); font-family:system-ui,sans-serif; font-size:13px; min-height:100vh; }
+
+    /* ── Header ── */
+    header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:9px 16px; background:var(--c-surface); border-bottom:1px solid var(--c-border);
+    }
+    .hdr-title { font-size:14px; font-weight:600; display:flex; align-items:center; gap:10px; }
+    .hdr-sub   { font-size:11px; color:var(--c-muted); }
+    .nav-link  { color:var(--c-muted); text-decoration:none; font-size:12px; padding:3px 9px;
+                 border-radius:5px; border:1px solid var(--c-border); transition:color .15s,border-color .15s; }
+    .nav-link:hover { color:var(--c-text); border-color:var(--c-accent); }
+
+    /* ── Status bar ── */
+    #status { padding:5px 16px; font-size:11px; color:var(--c-muted);
+              background:var(--c-surf2); border-bottom:1px solid var(--c-border); min-height:24px; }
+    #status.ok  { color:var(--c-ok); }
+    #status.err { color:var(--c-err); }
+
+    /* ── Controls ── */
+    .ctrl-row {
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+      padding:7px 16px; background:var(--c-surface); border-bottom:1px solid var(--c-border);
+    }
+    .ctrl-row button {
+      background:var(--c-accent); color:#fff; border:none; padding:4px 13px;
+      border-radius:5px; cursor:pointer; font-size:12px; min-width:72px;
+    }
+    .ctrl-row button:hover { opacity:.85; }
+    .ctrl-row button.sec { background:var(--c-surf2); color:var(--c-text); }
+    .ctrl-row select, .ctrl-row input[type=range] {
+      background:var(--c-surf2); color:var(--c-text); border:1px solid var(--c-border);
+      padding:3px 6px; border-radius:4px; font-size:12px;
+    }
+    .ctrl-lbl { color:var(--c-muted); display:flex; align-items:center; gap:4px; }
+    .stat { color:var(--c-muted); white-space:nowrap; }
+    .stat strong { color:var(--c-text); }
+    .ctrl-sep { width:1px; height:20px; background:var(--c-border); }
+
+    /* ── Slices layout ── */
+    .slices-wrap { display:flex; gap:12px; padding:14px 16px; flex-wrap:wrap; }
+    .slice-card {
+      background:var(--c-surface); border:1px solid var(--c-border); border-radius:8px;
+      overflow:hidden; display:flex; flex-direction:column; flex:0 0 auto;
+    }
+    .slice-head {
+      padding:5px 10px; font-size:11px; color:var(--c-muted);
+      background:var(--c-surf2); border-bottom:1px solid var(--c-border);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .slice-plane { font-weight:600; color:var(--c-text); }
+    .slice-body  { position:relative; }
+    canvas.slice { display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
+    .ax-x { position:absolute; bottom:3px; right:5px; font-size:9px; color:rgba(255,255,255,.45); pointer-events:none; }
+    .ax-y { position:absolute; top:5px;   left:3px;  font-size:9px; color:rgba(255,255,255,.45); pointer-events:none;
+             writing-mode:vertical-rl; transform:rotate(180deg); }
+
+    /* ── Legend ── */
+    .legend-row { display:flex; align-items:center; gap:14px; padding:6px 16px 14px; flex-wrap:wrap; }
+    .legend-lbl { font-size:11px; color:var(--c-muted); }
+    .legend-bar-wrap { display:flex; flex-direction:column; gap:2px; }
+    #cvLegend { display:block; border-radius:3px; }
+    .legend-ticks { display:flex; justify-content:space-between; width:220px; font-size:10px; color:var(--c-muted); }
+
+    /* ── Info box ── */
+    .info-box {
+      margin:0 16px 14px; padding:10px 14px; background:var(--c-surface);
+      border:1px solid var(--c-border); border-radius:6px; font-size:11px; color:var(--c-muted); line-height:1.7;
+    }
+    .info-box strong { color:var(--c-text); }
+    code { background:var(--c-surf2); padding:1px 4px; border-radius:3px; font-size:10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-title">
+    FlowLabLite — 3D Lid-Driven Cavity
+    <span class="hdr-sub">21³ grid · Chorin projection · Re ≈ 100 · MoonBit / WASM</span>
+  </div>
+  <nav style="display:flex;gap:8px;">
+    <a href="../main/main.html" class="nav-link">← 2D Solver</a>
+  </nav>
+</header>
+
+<div id="status">Initializing…</div>
+
+<div class="ctrl-row">
+  <button id="btnRun">▶ Run</button>
+  <button id="btnReset" class="sec">↺ Reset</button>
+  <div class="ctrl-sep"></div>
+  <label class="ctrl-lbl">Field:
+    <select id="fieldSel">
+      <option value="speed">Speed |U| m/s</option>
+      <option value="u">u-velocity m/s</option>
+      <option value="v">v-velocity m/s</option>
+      <option value="w">w-velocity m/s</option>
+      <option value="p">Pressure Pa</option>
+    </select>
+  </label>
+  <label class="ctrl-lbl">Steps/frame:
+    <select id="stepsSel">
+      <option value="1">1</option>
+      <option value="5" selected>5</option>
+      <option value="10">10</option>
+      <option value="50">50</option>
+    </select>
+  </label>
+  <label class="ctrl-lbl" title="Show velocity arrows on each slice">
+    <input type="checkbox" id="chkArrows" checked> Vectors
+  </label>
+  <div class="ctrl-sep"></div>
+  <span class="stat">Steps: <strong id="stepCnt">0</strong></span>
+  <span class="stat">Max speed: <strong id="maxSpd">—</strong></span>
+  <span class="stat">Max u: <strong id="maxU">—</strong></span>
+  <span class="stat">Div: <strong id="divN">—</strong></span>
+</div>
+
+<div class="slices-wrap">
+
+  <!-- XZ slice: primary lid-driven circulation -->
+  <div class="slice-card">
+    <div class="slice-head">
+      <span><span class="slice-plane">XZ plane</span> — y = L/2 (i = 10)</span>
+      <span style="font-size:10px;">primary recirculation</span>
+    </div>
+    <div class="slice-body">
+      <canvas id="cvXZ" class="slice" width="294" height="294"></canvas>
+      <span class="ax-x">x →</span>
+      <span class="ax-y">↑ z (lid at top)</span>
+    </div>
+  </div>
+
+  <!-- XY slice: mid-depth cross-section -->
+  <div class="slice-card">
+    <div class="slice-head">
+      <span><span class="slice-plane">XY plane</span> — z = L/2 (k = 10)</span>
+      <span style="font-size:10px;">mid-depth section</span>
+    </div>
+    <div class="slice-body">
+      <canvas id="cvXY" class="slice" width="294" height="294"></canvas>
+      <span class="ax-x">x →</span>
+      <span class="ax-y">↑ y</span>
+    </div>
+  </div>
+
+  <!-- YZ slice: lateral cross-section -->
+  <div class="slice-card">
+    <div class="slice-head">
+      <span><span class="slice-plane">YZ plane</span> — x = L/2 (j = 10)</span>
+      <span style="font-size:10px;">lateral section</span>
+    </div>
+    <div class="slice-body">
+      <canvas id="cvYZ" class="slice" width="294" height="294"></canvas>
+      <span class="ax-x">z →</span>
+      <span class="ax-y">↑ y</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Color legend (tied to XZ slice range) -->
+<div class="legend-row">
+  <span class="legend-lbl" id="legendTitle">Speed [m/s]</span>
+  <div class="legend-bar-wrap">
+    <canvas id="cvLegend" width="220" height="14"></canvas>
+    <div class="legend-ticks">
+      <span id="lgMin">0.000</span>
+      <span id="lgMid"></span>
+      <span id="lgMax">1.000</span>
+    </div>
+  </div>
+</div>
+
+<!-- Setup info -->
+<div class="info-box">
+  <strong>Setup:</strong>
+  Domain [0, 2]³ — lid at z = 2 (k = nz−1), u = 1 m/s, v = 0, w = 0. All other faces no-slip.
+  ν = 0.02 (Re ≈ 100), ρ = 1, dt = 0.001, 20 Gauss-Seidel iterations/step.<br>
+  <strong>Build:</strong> <code>moon build --target wasm-gc</code> or <code>bash build_wasm_3d.sh release</code>
+  then serve with <code>python -m http.server 8080</code> from project root.
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Color maps
+═══════════════════════════════════════════════════════════════════════════ */
+function jetRGB(t) {
+  const r = Math.max(0, Math.min(1, 1.5 - Math.abs(4*t - 3)));
+  const g = Math.max(0, Math.min(1, 1.5 - Math.abs(4*t - 2)));
+  const b = Math.max(0, Math.min(1, 1.5 - Math.abs(4*t - 1)));
+  return [r*255|0, g*255|0, b*255|0];
+}
+function coolwarmRGB(t) {
+  // blue (0) → white (0.5) → red (1)
+  const tc = Math.max(0, Math.min(1, t));
+  if (tc <= 0.5) { const s = tc*2; return [(s*255)|0, (s*255)|0, 255]; }
+  const s = (tc-0.5)*2;
+  return [255, ((1-s)*255)|0, ((1-s)*255)|0];
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Field metadata
+═══════════════════════════════════════════════════════════════════════════ */
+const FIELDS = {
+  speed: { label:'Speed |U| [m/s]', signed:false },
+  u:     { label:'u-velocity [m/s]', signed:true  },
+  v:     { label:'v-velocity [m/s]', signed:true  },
+  w:     { label:'w-velocity [m/s]', signed:true  },
+  p:     { label:'Pressure [Pa]',    signed:true  },
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WASM field accessor
+═══════════════════════════════════════════════════════════════════════════ */
+function fieldVal(w, field, i, j, k) {
+  switch (field) {
+    case 'speed': {
+      const u=w.get_u3d_at(i,j,k), v=w.get_v3d_at(i,j,k), ww=w.get_w3d_at(i,j,k);
+      return Math.sqrt(u*u + v*v + ww*ww);
+    }
+    case 'u': return w.get_u3d_at(i,j,k);
+    case 'v': return w.get_v3d_at(i,j,k);
+    case 'w': return w.get_w3d_at(i,j,k);
+    default:  return w.get_p3d_at(i,j,k);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Grid → canvas index conversion
+   Axis conventions (index convention: field[i][j][k]):
+     i ∈ [0, ny-1]  → y-direction
+     j ∈ [0, nx-1]  → x-direction
+     k ∈ [0, nz-1]  → z-direction (lid at k = nz-1, top)
+   'xz': canvas-x → j, canvas-y → k (flipped, k=nz-1 at top)
+   'xy': canvas-x → j, canvas-y → i (flipped, i=ny-1 at top)
+   'yz': canvas-x → k, canvas-y → i (flipped)
+═══════════════════════════════════════════════════════════════════════════ */
+function gridIJK(axis, fixedIdx, a, b, gridH) {
+  if (axis === 'xz') return [fixedIdx, b, gridH-1-a];   // i fixed (y mid)
+  if (axis === 'xy') return [gridH-1-a, b, fixedIdx];   // k fixed (z mid)
+  return                    [gridH-1-a, fixedIdx, b];   // j fixed (x mid) → YZ
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Slice renderer
+   Returns {vmin, vmax} for legend.
+═══════════════════════════════════════════════════════════════════════════ */
+function renderSlice(canvas, w, field, axis, fixedIdx, showArrows) {
+  const nx = w.get_3d_nx(), ny = w.get_3d_ny(), nz = w.get_3d_nz();
+  const ctx = canvas.getContext('2d');
+  const cw = canvas.width, ch = canvas.height;
+
+  // Grid dimensions for this slice view
+  const gridW = (axis === 'yz') ? nz : nx;
+  const gridH = (axis === 'xz') ? nz : ny;
+  const cw1 = cw / gridW, ch1 = ch / gridH;
+
+  // ── Collect values & compute range ────────────────────────────────────
+  let vmin = Infinity, vmax = -Infinity;
+  const vals = new Float64Array(gridH * gridW);
+  for (let a = 0; a < gridH; a++) {
+    for (let b = 0; b < gridW; b++) {
+      const [i,j,k] = gridIJK(axis, fixedIdx, a, b, gridH);
+      const v = fieldVal(w, field, i, j, k);
+      vals[a * gridW + b] = v;
+      if (v < vmin) vmin = v;
+      if (v > vmax) vmax = v;
+    }
+  }
+  const signed = FIELDS[field].signed;
+  if (signed) { const m = Math.max(Math.abs(vmin), Math.abs(vmax)); vmin = -m; vmax = m; }
+
+  // ── ImageData fill ─────────────────────────────────────────────────────
+  const imgData = ctx.createImageData(cw, ch);
+  const d = imgData.data;
+  const range = vmax - vmin || 1e-12;
+  for (let py = 0; py < ch; py++) {
+    const a = Math.min(gridH-1, Math.floor(py / ch1));
+    for (let px = 0; px < cw; px++) {
+      const b = Math.min(gridW-1, Math.floor(px / cw1));
+      const val = vals[a * gridW + b];
+      const t = Math.max(0, Math.min(1, (val - vmin) / range));
+      const [r,g,bl] = signed ? coolwarmRGB(t) : jetRGB(t);
+      const off = (py * cw + px) * 4;
+      d[off]=r; d[off+1]=g; d[off+2]=bl; d[off+3]=255;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  // ── Domain boundary ────────────────────────────────────────────────────
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, cw-1, ch-1);
+
+  // ── Lid indicator (only on XZ slice) ──────────────────────────────────
+  if (axis === 'xz') {
+    ctx.strokeStyle = 'rgba(251,191,36,0.7)'; // amber
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(cw, 1); ctx.stroke();
+    ctx.fillStyle = 'rgba(251,191,36,0.8)';
+    ctx.font = '9px system-ui';
+    ctx.fillText('lid u=1', 4, 10);
+  }
+
+  // ── Velocity arrows ────────────────────────────────────────────────────
+  if (showArrows) {
+    const maxSpd = w.get_3d_max_speed() || 1;
+    const arrowScale = cw1 * 2.0 / maxSpd;
+    for (let a = 1; a < gridH-1; a += 2) {
+      for (let b = 1; b < gridW-1; b += 2) {
+        const [i,j,k] = gridIJK(axis, fixedIdx, a, b, gridH);
+        let vx, vy;
+        // Project 3D velocity onto 2D slice plane
+        if (axis === 'xz') {
+          // canvas-x = x(j), canvas-y = z(k, flipped) → show u,w
+          vx =  w.get_u3d_at(i,j,k);
+          vy = -w.get_w3d_at(i,j,k);  // negative: k increases upward, canvas-y increases downward
+        } else if (axis === 'xy') {
+          // canvas-x = x(j), canvas-y = y(i, flipped) → show u,v
+          vx =  w.get_u3d_at(i,j,k);
+          vy = -w.get_v3d_at(i,j,k);
+        } else {
+          // YZ: canvas-x = z(k), canvas-y = y(i, flipped) → show w,v
+          vx =  w.get_w3d_at(i,j,k);
+          vy = -w.get_v3d_at(i,j,k);
+        }
+        const cx = (b + 0.5) * cw1, cy = (a + 0.5) * ch1;
+        const dx = vx * arrowScale, dy = vy * arrowScale;
+        if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) continue;
+        const spd2d = Math.sqrt(vx*vx + vy*vy);
+        const alpha = Math.min(0.95, spd2d / maxSpd * 4 + 0.2);
+        const col = `rgba(255,255,255,${alpha.toFixed(2)})`;
+        ctx.strokeStyle = col;
+        ctx.fillStyle   = col;
+        ctx.lineWidth   = 0.8;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+dx, cy+dy); ctx.stroke();
+        // Arrowhead
+        if (Math.abs(dx) + Math.abs(dy) > 1) {
+          const ang = Math.atan2(dy, dx);
+          const hs = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(cx+dx, cy+dy);
+          ctx.lineTo(cx+dx - hs*Math.cos(ang-0.45), cy+dy - hs*Math.sin(ang-0.45));
+          ctx.lineTo(cx+dx - hs*Math.cos(ang+0.45), cy+dy - hs*Math.sin(ang+0.45));
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+  }
+  return { vmin, vmax };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Legend renderer
+═══════════════════════════════════════════════════════════════════════════ */
+function drawLegend(field, vmin, vmax) {
+  const canvas = document.getElementById('cvLegend');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const signed = FIELDS[field].signed;
+  const imgData = ctx.createImageData(w, h);
+  for (let px = 0; px < w; px++) {
+    const [r,g,bl] = signed ? coolwarmRGB(px/w) : jetRGB(px/w);
+    for (let py = 0; py < h; py++) {
+      const off = (py*w + px)*4;
+      imgData.data[off]=r; imgData.data[off+1]=g; imgData.data[off+2]=bl; imgData.data[off+3]=255;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  document.getElementById('legendTitle').textContent = FIELDS[field].label;
+  document.getElementById('lgMin').textContent = vmin.toFixed(4);
+  document.getElementById('lgMax').textContent = vmax.toFixed(4);
+  document.getElementById('lgMid').textContent = ((vmin+vmax)/2).toFixed(4);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Render all three slices
+═══════════════════════════════════════════════════════════════════════════ */
+function renderAll() {
+  if (!wasmExports) return;
+  const w     = wasmExports;
+  const field = document.getElementById('fieldSel').value;
+  const arrows = document.getElementById('chkArrows').checked;
+  const nx = w.get_3d_nx(), ny = w.get_3d_ny(), nz = w.get_3d_nz();
+  const midI = (ny/2)|0, midK = (nz/2)|0, midJ = (nx/2)|0;
+
+  const { vmin, vmax } = renderSlice(
+    document.getElementById('cvXZ'), w, field, 'xz', midI, arrows);
+  renderSlice(document.getElementById('cvXY'), w, field, 'xy', midK, arrows);
+  renderSlice(document.getElementById('cvYZ'), w, field, 'yz', midJ, arrows);
+  drawLegend(field, vmin, vmax);
+
+  document.getElementById('stepCnt').textContent = w.get_3d_step_count();
+  document.getElementById('maxSpd').textContent  = w.get_3d_max_speed().toFixed(4);
+  document.getElementById('maxU').textContent    = w.get_3d_max_u().toFixed(4);
+  document.getElementById('divN').textContent    = w.get_3d_divergence_norm().toExponential(2);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Animation loop
+═══════════════════════════════════════════════════════════════════════════ */
+let wasmExports = null, running = false, animId = null;
+
+function simStep() {
+  if (!wasmExports || !running) return;
+  const n = parseInt(document.getElementById('stepsSel').value, 10);
+  wasmExports.run_3d_n_steps(n);
+  renderAll();
+  animId = requestAnimationFrame(simStep);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Controls
+═══════════════════════════════════════════════════════════════════════════ */
+const btnRun   = document.getElementById('btnRun');
+const btnReset = document.getElementById('btnReset');
+const statusEl = document.getElementById('status');
+
+function setStatus(msg, cls = '') {
+  statusEl.textContent = msg;
+  statusEl.className   = cls;
+}
+
+btnRun.addEventListener('click', () => {
+  if (!wasmExports) return;
+  running = !running;
+  btnRun.textContent = running ? '⏸ Pause' : '▶ Run';
+  if (running) { animId = requestAnimationFrame(simStep); }
+  else         { cancelAnimationFrame(animId); }
+});
+
+btnReset.addEventListener('click', () => {
+  if (!wasmExports) return;
+  running = false; cancelAnimationFrame(animId);
+  btnRun.textContent = '▶ Run';
+  wasmExports.init_3d();
+  renderAll();
+  setStatus('Simulation reset. Press ▶ Run to start.', 'ok');
+});
+
+document.getElementById('fieldSel').addEventListener('change', renderAll);
+document.getElementById('chkArrows').addEventListener('change', renderAll);
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WASM loader
+   Tries release build first, then debug. The HTML is served from the
+   project root via `python -m http.server 8080`, so paths are relative
+   to: http://localhost:8080/cmd/main3d/main3d.html
+═══════════════════════════════════════════════════════════════════════════ */
+async function loadWasm() {
+  setStatus('Loading WebAssembly module…');
+  const paths = [
+    '../../_build/wasm-gc/release/build/cmd/main3d/main3d.wasm',
+    '../../_build/wasm-gc/debug/build/cmd/main3d/main3d.wasm',
+  ];
+  let resp = null;
+  for (const p of paths) {
+    try { const r = await fetch(p); if (r.ok) { resp = r; break; } }
+    catch (_) {}
+  }
+  if (!resp) {
+    setStatus('WASM not found — run: moon build --target wasm-gc  (then serve via python -m http.server 8080)', 'err');
+    return;
+  }
+
+  const bytes = await resp.arrayBuffer();
+  const noop    = () => {};
+  const noopMod = () => new Proxy({}, { get: () => noop });
+  const imports = new Proxy({
+    spectest:     { print_char: noop, print_i32: noop, print_f64: noop },
+    env:          { println: s => console.log('[mbt3d]', s) },
+    'moonbit:ffi':{ println: s => console.log('[mbt3d]', s) },
+  }, { get: (t, k) => k in t ? t[k] : noopMod() });
+
+  try {
+    const result = await WebAssembly.instantiate(bytes, imports);
+    wasmExports = result.instance.exports;
+    wasmExports.init_3d();
+    renderAll();
+    setStatus('WASM loaded — 21³ grid ready. Press ▶ Run to start simulation.', 'ok');
+  } catch (e) {
+    console.error(e);
+    setStatus('WASM instantiation error: ' + e.message, 'err');
+  }
+}
+
+loadWasm();
+</script>
+</body>
+</html>
