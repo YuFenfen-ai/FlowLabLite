@@ -11,7 +11,7 @@ heatmaps, and **streamline** overlay — with no runtime dependencies.
 
 You can also view local data by opening `cmd/main/local_viewer.html` in a browser.
 
-![程序截图](./images/local_viewer.png) 
+![Application Screenshot](./images/local_viewer.png) 
 
 Four independent solvers are provided:
 
@@ -61,7 +61,7 @@ FlowLabLite/
 - `cmd/main/main_wbtest.mbt` — T1–T58 (core/physics/preconditioner)
 - `cmd/main/main_ext_wbtest.mbt` — T59–T165 (unit/integration/system/regression/I/O/3D)
 
-详见 [docs/test_report_20260417.md](docs/test_report_20260417.md) 及 [docs/test_report_io_20260418.md](docs/test_report_io_20260418.md)
+See [docs/test_report_20260417.md](docs/test_report_20260417.md) and [docs/test_report_io_20260418.md](docs/test_report_io_20260418.md) for details.
 
 ---
 
@@ -69,49 +69,49 @@ FlowLabLite/
 
 | Tool/Env         | Minimum Version | Install/Usage |
 |------------------|-----------------|--------------|
-| moon (MoonBit)   | 0.1.20260309    | [官网](https://www.moonbitlang.com/download/) |
+| moon (MoonBit)   | 0.1.20260309    | [Official website](https://www.moonbitlang.com/download/) |
 | moonc (compiler) | 0.8.3           | bundled      |
-| node             | 18+             | [Node.js官网](https://nodejs.org/) (for npm server) |
+| node             | 18+             | [Node.js official](https://nodejs.org/) (for npm server) |
 | python           | 3.x             | (for python http.server) |
-| Chrome/Edge/Brave| 115+            | 浏览器支持 wasm-gc stringref |
-| Any HTTP server  |                 | 推荐 python 或 node (server.js) |
+| Chrome/Edge/Brave| 115+            | Browser support for wasm-gc stringref |
+| Any HTTP server  |                 | Recommended: python or node (server.js) |
 
-### 启动本地服务
+### Starting Local Server
 
 1. **Python**:
 	```bash
 	python -m http.server 8080
-	# 打开 http://localhost:8080/cmd/main/main.html
+	# Open http://localhost:8080/cmd/main/main.html
 	```
 2. **Node.js (npm server)**:
 	```bash
 	npm install
 	node server.js 8080
-	# 或直接 node server.js
-	# 打开 http://localhost:8080/cmd/main/main.html
+	# Or directly: node server.js
+	# Open http://localhost:8080/cmd/main/main.html
 	```
 
 ---
 
-## docs/ 目录文件简介
+## docs/ Directory Reference
 
-| 文件 | 简要说明 |
+| File | Description |
 |---|---|
-| [arch.md](docs/arch.md) | 系统架构分层、模块、数据流 |
-| [api_reference.md](docs/api_reference.md) | 所有WASM导出函数签名说明 |
-| [dev_guide.md](docs/dev_guide.md) | 开发环境、AI辅助开发流程 |
-| [ghia_validation.md](docs/ghia_validation.md) | Ghia(1982)数值基准验证 |
-| [test_report_20260417.md](docs/test_report_20260417.md) | 83测试用例详细报告 |
-| [test_report_io_20260418.md](docs/test_report_io_20260418.md) | I/O模块8个新增测试报告 |
-| [preconditioner_theory.md](docs/preconditioner_theory.md) | 预条件器理论推导 |
-| [preconditioner_plan.md](docs/preconditioner_plan.md) | 预条件器实现计划 |
-| [flow.md](docs/flow.md) | 执行流程图（Mermaid）|
-| [validation_report.md](docs/validation_report.md) | 版本间一致性验证 |
-| [design_pcg_solver.md](docs/design_pcg_solver.md) | PCG求解器设计说明 |
-| [cfd_terminology.md](docs/cfd_terminology.md) | CFD术语表 |
-| [SKILL.md](docs/SKILL.md) | 常见bug与架构决策 |
-| [solver_monitor.md](docs/solver_monitor.md) | 监控量定义与说明 |
-| [theory.md](docs/theory.md) | 理论推导与背景 |
+| [arch.md](docs/arch.md) | System architecture layers, modules, data flow |
+| [api_reference.md](docs/api_reference.md) | All WASM exported function signatures |
+| [dev_guide.md](docs/dev_guide.md) | Development environment, AI-assisted workflow |
+| [ghia_validation.md](docs/ghia_validation.md) | Ghia (1982) numerical benchmark validation |
+| [test_report_20260417.md](docs/test_report_20260417.md) | Detailed test suite report (83 tests) |
+| [test_report_io_20260418.md](docs/test_report_io_20260418.md) | I/O module test report (8 new tests) |
+| [preconditioner_theory.md](docs/preconditioner_theory.md) | Preconditioner mathematical theory |
+| [preconditioner_plan.md](docs/preconditioner_plan.md) | Preconditioner implementation plan |
+| [flow.md](docs/flow.md) | Execution flow diagrams (Mermaid) |
+| [validation_report.md](docs/validation_report.md) | Cross-version consistency validation |
+| [design_pcg_solver.md](docs/design_pcg_solver.md) | PCG solver design notes |
+| [cfd_terminology.md](docs/cfd_terminology.md) | CFD terminology glossary |
+| [SKILL.md](docs/SKILL.md) | Common bugs and architecture decisions |
+| [solver_monitor.md](docs/solver_monitor.md) | Monitor quantities definition |
+| [theory.md](docs/theory.md) | Theoretical background and derivations |
 
 ---
 
