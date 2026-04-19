@@ -112,15 +112,34 @@ let val = part1 + part2
 
 ---
 
-### 2.2 Double 没有 `.sin()` 方法
+### 2.2 Double 没有超越函数（sin/cos/exp/tanh 等）
 
-**问题**：`Double.sin()` 不存在（编译错误 [4015]）。
-无法用三角函数构造非均匀测试数据。
+**问题**：`Double.sin()` / `Double.exp()` / `Double.tanh()` 等均不存在（编译错误 [4015]）。
+MoonBit 标准库（moonbitlang/core）未提供浮点超越函数。
 
-**解决方案**：用多项式构造光滑、边界为零的测试 RHS：
+**工程影响**：
+- 测试 RHS 无法用 sin 构造 → 改用多项式：`(fi*(ny1-fi)) * (fj*(nx1-fj))`
+- tanh 拉伸格式（Step 9）需自行实现 exp/tanh
+
+**解决方案 A（测试场）**：用多项式构造光滑、边界为零的 RHS：
 ```moonbit
 b[i][j] = (fi * (ny1 - fi)) * (fj * (nx1 - fj))   // 光滑，边界为零
 ```
+
+**解决方案 B（生产代码，Step 9）**：在同文件内实现私有 Taylor 级数近似：
+```moonbit
+fn exp_impl(x : Double) -> Double {   // 25 项，|x|≤20 误差 < 1e-14
+  if x < 0.0 { return 1.0 / exp_impl(-x) }
+  let mut term = 1.0; let mut s = 1.0
+  for k = 1; k <= 25; k = k + 1 { term = term * x / k.to_double(); s = s + term }
+  s
+}
+fn tanh_impl(x : Double) -> Double {
+  if x >= 20.0 { return 1.0 }; if x <= -20.0 { return -1.0 }
+  let e2x = exp_impl(2.0 * x); (e2x - 1.0) / (e2x + 1.0)
+}
+```
+未来若 MoonBit 引入 `@math` 包，只需删除 `_impl` 函数并替换调用处。
 
 ---
 
