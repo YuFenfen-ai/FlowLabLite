@@ -90,7 +90,21 @@
         "run_scalar_n_steps",
         "get_scalar_step_count",
         "get_scalar_at",
-        "get_scalar_mean"
+        "get_scalar_mean",
+        "init_boussinesq",
+        "set_bous_nu",
+        "set_bous_alpha",
+        "set_bous_beta",
+        "get_bous_nu",
+        "get_bous_alpha",
+        "get_bous_beta",
+        "run_boussinesq_n_steps",
+        "get_bous_step_count",
+        "get_u_bous_at",
+        "get_v_bous_at",
+        "get_p_bous_at",
+        "get_phi_bous_at",
+        "get_bous_nusselt"
       ],
       "export-memory-name": "memory"
     },
@@ -179,7 +193,21 @@
         "run_scalar_n_steps",
         "get_scalar_step_count",
         "get_scalar_at",
-        "get_scalar_mean"
+        "get_scalar_mean",
+        "init_boussinesq",
+        "set_bous_nu",
+        "set_bous_alpha",
+        "set_bous_beta",
+        "get_bous_nu",
+        "get_bous_alpha",
+        "get_bous_beta",
+        "run_boussinesq_n_steps",
+        "get_bous_step_count",
+        "get_u_bous_at",
+        "get_v_bous_at",
+        "get_p_bous_at",
+        "get_phi_bous_at",
+        "get_bous_nusselt"
       ],
       "export-memory-name": "memory"
     }

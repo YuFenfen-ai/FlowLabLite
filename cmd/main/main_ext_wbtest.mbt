@@ -1457,3 +1457,81 @@ test "scalar_does_not_mutate_velocity" {
   assert_true((get_u_at(ny / 2, nx / 2) - u_snap).abs() < 1.0e-14)
   assert_true((get_v_at(ny / 2, nx / 2) - v_snap).abs() < 1.0e-14)
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// T. Energy Equation + Boussinesq (Step 7)  T128–T132
+// ══════════════════════════════════════════════════════════════════════════════
+
+// T128 [Unit / BVA] After init_boussinesq(), velocity/pressure are zero,
+// scalar BCs are enforced (left=1, right=0).
+test "bous_init_correct" {
+  init_boussinesq()
+  let mid = ny / 2
+  // Velocity and pressure must be zero everywhere
+  assert_true(get_u_bous_at(mid, mid) == 0.0)
+  assert_true(get_v_bous_at(mid, mid) == 0.0)
+  assert_true(get_p_bous_at(mid, mid) == 0.0)
+  // Scalar: hot left wall = 1, cold right wall = 0
+  assert_true(get_phi_bous_at(mid, 0)      == 1.0)
+  assert_true(get_phi_bous_at(mid, nx - 1) == 0.0)
+  assert_true(get_bous_step_count() == 0)
+}
+
+// T129 [Integration / BVA] Velocity BCs preserved: all walls no-slip (no lid).
+// Unlike Chorin, the Boussinesq solver has no driving lid.
+test "bous_velocity_bcs_no_slip" {
+  init_boussinesq()
+  run_boussinesq_n_steps(5)
+  let mut ok = true
+  // Top and bottom rows must be zero for both u and v
+  for j = 0; j < nx; j = j + 1 {
+    if get_u_bous_at(0,      j) != 0.0 { ok = false }
+    if get_u_bous_at(ny - 1, j) != 0.0 { ok = false }
+    if get_v_bous_at(0,      j) != 0.0 { ok = false }
+    if get_v_bous_at(ny - 1, j) != 0.0 { ok = false }
+  }
+  // Left and right columns must be zero
+  for i = 0; i < ny; i = i + 1 {
+    if get_u_bous_at(i, 0)      != 0.0 { ok = false }
+    if get_u_bous_at(i, nx - 1) != 0.0 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T130 [Integration / BVA] Scalar BCs preserved: left=1, right=0 after steps.
+// Dirichlet conditions must not be overwritten by the interior time-stepping.
+test "bous_scalar_bcs_preserved" {
+  init_boussinesq()
+  run_boussinesq_n_steps(10)
+  let mut ok = true
+  for i = 0; i < ny; i = i + 1 {
+    if get_phi_bous_at(i, 0)      != 1.0 { ok = false }
+    if get_phi_bous_at(i, nx - 1) != 0.0 { ok = false }
+  }
+  assert_true(ok)
+}
+
+// T131 [System / OBT] Buoyancy-driven circulation sign: after running with
+// positive buoyancy (β>0), v near the hot left wall must be positive (fluid rises).
+// Physical mechanism: hot fluid (φ≈1 near j=0) is lighter → upward buoyancy (+y).
+// The Chorin projection must preserve this sign after divergence correction.
+test "bous_buoyancy_drives_upward_flow" {
+  init_boussinesq()
+  // Default g_bous_beta = 0.1 (Ra ≈ 8000)
+  run_boussinesq_n_steps(200)
+  // At middle height, one cell from hot wall: v should be positive (rising)
+  let v_hot = get_v_bous_at(ny / 2, 1)
+  assert_true(v_hot > 0.0)
+}
+
+// T132 [System / Isolation] Running Boussinesq solver must not mutate
+// Chorin global state (g_u, g_v, g_p are completely separate arrays).
+test "bous_independent_from_chorin" {
+  init_simulation()
+  run_n_steps(50)
+  let u_snap = get_u_at(ny / 2, nx / 2)
+  init_boussinesq()
+  run_boussinesq_n_steps(50)
+  let u_after = get_u_at(ny / 2, nx / 2)
+  assert_true((u_after - u_snap).abs() < 1.0e-14)
+}
