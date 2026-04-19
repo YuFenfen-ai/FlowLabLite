@@ -9,6 +9,10 @@ heatmaps, and **streamline** overlay — with no runtime dependencies.
 > **Online Demo**: serve the repo over HTTP and open `cmd/main/main.html` in Chrome 115+.  
 > See [INSTALL.md](INSTALL.md) for one-command local serving instructions.
 
+You can also view local data by opening `cmd/main/local_viewer.html` in a browser.
+
+![程序截图](./images/local_viewer.png) 
+
 Four independent solvers are provided:
 
 | Solver | Algorithm | Grid | Use case |
