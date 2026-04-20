@@ -4,7 +4,7 @@ FlowLabLite is a lightweight, AI-native CFD solver for 2D lid-driven cavity flow
 written in [MoonBit](https://www.moonbitlang.com/).
 It compiles to WebAssembly (wasm-gc) and ships an interactive browser-based
 visualization page (`cmd/main/main.html`) — including velocity heatmaps, pressure
-heatmaps, and **streamline** overlay — with no runtime dependencies.
+heatmaps, and **streamline** overlay — with no runtime dependencies. 3D lid-driven cavity flow is partially supported, hence it is not declared.
 
 > **Online Demo**: serve the repo over HTTP and open `cmd/main/main.html` in Chrome 115+.  
 > See [INSTALL.md](INSTALL.md) for one-command local serving instructions.
