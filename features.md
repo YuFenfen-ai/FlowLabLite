@@ -212,13 +212,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**91 tests, passed: 91, failed: 0**
+**当前状态**：**165 tests, passed: 165, failed: 0**
 
-| 文件 | 范围 | 数量 |
-|---|---|---|
-| `cmd/main/main_wbtest.mbt` | T1–T58 | 58 |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T91 | 33 |
-| **合计** | T1–T91 | **91** |
+| 文件 | 范围 | 数量 | 说明 |
+|---|---|---|---|
+| `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T152 | 94 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids |
+| `cmd/main3d/main3d_wbtest.mbt` | 13 basic | 13 | 3D: Chorin GS, PCG, SIMPLE |
+| **合计** | T1–T152 + 3D | **165** | — |
 
 ### 测试分组详情
 
@@ -240,7 +241,17 @@ struct SolverExport {
 | 跨预条件器一致性 | T75 | 解的相对差 < 0.1% |
 | 系统物理 | T76–T79 | SND 符号约定、确定性、步数可加性、SIMPLE 质量守恒 |
 | 回归 | T80–T83 | 修正对角范围、MAC 散度衰减、Laplacian 精度、全预条件器涡旋符号 |
-| I/O 格式（新增） | T84–T91 | CSV 头行、行数、VTK 头部/点数、Tecplot ZONE/SOLUTIONTIME、NetCDF stub |
+| I/O 格式 | T84–T91 | CSV 头行、行数、VTK 头部/点数、Tecplot ZONE/SOLUTIONTIME、NetCDF stub |
+| 高级 I/O & 监控 | T92–T108 | VTI 格式、MonitorRecord、Ghia 基准、QUICK 对流、SOR/SSOR、HTML 报告、收敛监控 |
+| TVD 对流格式 | T109–T113 | Van Leer、Superbee、均匀/线性场精确性 |
+| RK3 3D 求解器 | T114–T117 | 初始化、步数计数、涡旋检测 |
+| FVM 求解器 | T118–T122 | 初始化、BC、散度、涡旋、状态隔离 |
+| 标量运输 | T123–T127 | 初始化、BC、扩散、步数、隔离 |
+| Boussinesq 热浮力 | T128–T132 | 初始化、速度/标量 BC、浮力环流、隔离 |
+| 通道流周期 BC | T133–T137 | Neumann/周期 LR、初始化、Poiseuille 解、隔离 |
+| 非均匀网格 | T138–T142 | tanh 坐标、单调性、均匀极限、拉伸、Laplacian 精度 |
+| 曲线网格 | T143–T147 | 恒等映射、Jacobian、边界保持、非正交性、位移 |
+| 运行时网格调整 | T148–T152 | 网格尺寸更新、小网格运行、散度有限、重置、钳制 |
 
 ---
 
@@ -258,8 +269,8 @@ struct SolverExport {
 | `docs/api_reference.md` | WASM API 参考（62 函数签名、约定、示例） |
 | `docs/arch.md` | 三层架构、模块职责、设计决策 |
 | `docs/preconditioner_theory.md` | DILU/DIC/GAMG 数学基础 |
-| `docs/test_report_20260417.md` | 83 测试套件验证报告 |
-| `docs/test_report_io_20260418.md` | I/O 模块测试报告（T84–T91） |
+| `docs/test_report_20260417.md` | 165 测试套件验证报告（T1–T83 原始 + T84–T152 扩展） |
+| `docs/test_report_io_20260418.md` | I/O 模块集成验证（含 T84–T91 + 完整 165 test 覆盖） |
 | `docs/SKILL.md` | 重要 Bug 解决过程、架构思想记录 |
 
 ---
@@ -277,12 +288,66 @@ struct SolverExport {
 
 ---
 
-## 8. WASM 导出函数完整列表（66 个，含 Step M 新增）
+## 8. WASM 导出函数完整列表（121 个）
 
-**Chorin（27）**、**SIMPLE（11）**、**Chorin-PCG（13）**、**MAC（14）** — 同 CLAUDE.md
+**Chorin（27）**：
+`init_simulation`, `run_all_steps`, `run_n_steps`,
+`get_nx`, `get_ny`, `get_nt`, `get_nit`, `get_re`, `get_dx`, `get_dy`, `get_dt`, `get_rho`, `get_nu`,
+`get_step_count`, `get_u_at`, `get_v_at`, `get_p_at`,
+`get_velocity_magnitude_at`, `get_max_velocity_magnitude`,
+`get_u_center`, `get_v_center`, `get_p_center`,
+`get_divergence_norm`, `get_max_u`, `get_max_v`, `get_max_p`, `get_min_p`
 
-**Step M 新增（4）**：
-`get_kinetic_energy`, `get_cfl_max`, `get_ru`, `get_rv`
+**SIMPLE（11）**：
+`init_simple`, `run_simple_n_iter`,
+`get_simple_step_count`, `get_simple_residual`,
+`get_u_simple_at`, `get_v_simple_at`, `get_p_simple_at`,
+`get_max_u_simple`, `get_simple_divergence_norm`
+
+**Chorin-PCG 共位网格（13）**：
+`init_chorin_pcg`, `run_chorin_pcg_n_steps`,
+`get_pcg_step_count`, `get_pcg_last_iters`,
+`get_u_pcg_at`, `get_v_pcg_at`, `get_p_pcg_at`,
+`get_velocity_magnitude_pcg_at`, `get_max_u_pcg`, `get_max_v_pcg`,
+`get_max_p_pcg`, `get_min_p_pcg`, `get_pcg_divergence_norm`
+
+**MAC 交错网格（14）**：
+`init_mac`, `run_mac_n_steps`,
+`get_mac_step_count`, `get_mac_last_iters`, `get_mac_nc`,
+`get_u_mac_at`, `get_v_mac_at`, `get_p_mac_at`,
+`get_velocity_magnitude_mac_at`,
+`get_max_u_mac`, `get_max_v_mac`, `get_max_p_mac`, `get_min_p_mac`,
+`get_mac_divergence_norm`
+
+**RK3 3D（7）**：
+`init_rk3`, `run_rk3_n_steps`, `get_rk3_step_count`,
+`get_u_rk3_at`, `get_v_rk3_at`, `get_p_rk3_at`, `get_rk3_divergence_norm`
+
+**FVM（8）**：
+`init_fvm`, `run_fvm_n_iter`, `get_fvm_step_count`,
+`get_u_fvm_at`, `get_v_fvm_at`, `get_p_fvm_at`, `get_fvm_divergence_norm`
+
+**标量运输（7）**：
+`init_scalar`, `set_scalar_alpha`, `get_scalar_alpha`,
+`run_scalar_n_steps`, `get_scalar_step_count`, `get_scalar_at`, `get_scalar_mean`
+
+**Boussinesq 热浮力（14）**：
+`init_boussinesq`, `set_bous_nu`, `set_bous_alpha`, `set_bous_beta`,
+`get_bous_nu`, `get_bous_alpha`, `get_bous_beta`,
+`run_boussinesq_n_steps`, `get_bous_step_count`,
+`get_u_bous_at`, `get_v_bous_at`, `get_p_bous_at`, `get_phi_bous_at`, `get_bous_nusselt`
+
+**通道流周期 BC（8）**：
+`init_channel`, `set_channel_fx`, `set_channel_nu`, `get_channel_fx`,
+`run_channel_n_steps`, `get_channel_step_count`,
+`get_u_channel_at`, `get_v_channel_at`, `get_p_channel_at`, `get_channel_analytic_u`
+
+**非均匀 tanh 网格（3）**：
+`set_grid_size`, `get_tanh_y_at`, `get_tanh_dy_at`, `get_tanh_mean_dy`
+
+**曲线网格（7）**：
+`set_curv_c`, `get_curv_c`, `get_curv_x_at`, `get_curv_y_at`,
+`get_curv_jacobian_at`, `get_curv_nonortho_at`, `get_curv_g11_at`, `get_curv_g12_at`, `get_curv_g22_at`
 
 ---
 

@@ -1,6 +1,6 @@
 # FlowLabLite — WASM API Reference
 
-All 62 exported functions are callable from JavaScript after loading the WASM module.
+All 121 exported functions are callable from JavaScript after loading the WASM module.
 Functions are grouped by solver. Out-of-bounds indices return `0` (never throw).
 
 ---

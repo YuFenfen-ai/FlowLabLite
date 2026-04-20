@@ -27,7 +27,7 @@
 │                                                                 │
 │  ┌──────────▼──────────────────────────────────────────────┐    │
 │  │  WASM Bridge (moon.pkg.json exports, build_wasm.sh)     │    │
-│  │  62 exported functions — init_*, run_*, get_*           │    │
+│  │  121 exported functions — all solvers, monitors, getters│    │
 │  └──────────┬──────────────────────────────────────────────┘    │
 │             │                                                   │
 │  ┌──────────▼──────────────────────────────────────────────┐    │
@@ -83,7 +83,7 @@ before advancing, so results are always reproducible.
 
 | Responsibility | Implementation |
 |---|---|
-| Export function list | `"exports": [...]` in `moon.pkg.json` (62 functions) |
+| Export function list | `"exports": [...]` in `moon.pkg.json` (121 functions) |
 | Re-linking with exports | `build_wasm.sh` invokes `moonc link-core -exported_functions ...` |
 | Import object | JS `Proxy`-based import satisfying `spectest/env/moonbit:ffi` |
 
@@ -204,9 +204,9 @@ User opens local_viewer.html
 
 ```
 moon test --target wasm
-  → Discovers main_wbtest.mbt (T1–T58) and main_ext_wbtest.mbt (T59–T83)
+  → Discovers main_wbtest.mbt (T1–T58), main_ext_wbtest.mbt (T59–T152), main3d_wbtest.mbt (3D)
   → Compiles to wasm-gc and runs all test functions
-  → Reports 83/83 passed
+  → Reports 165/165 passed
 ```
 
 ---
@@ -220,7 +220,7 @@ moon test --target wasm
 | BC order: walls → lid | Lid BC must be applied last to preserve corner values | `CLAUDE.md` §1 |
 | GAMG uses Richardson, not PCG | CG-based coarse solver is non-linear → breaks PCG orthogonality | `docs/preconditioner_theory.md` |
 | SND Laplacian (diagonal < 0) | Standard finite-difference convention; p\* < 0 for b > 0 | `CLAUDE.md` §1 |
-| Separate test files | T1–T58 (functional) and T59–T83 (engineering) have different purposes | `docs/test_report_20260417.md` |
+| Separate test files | T1–T58 (functional), T59–T152 (engineering), 3D tests | `docs/test_report.md` |
 
 ---
 

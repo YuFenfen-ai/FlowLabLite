@@ -30,7 +30,7 @@ node --version    # e.g. v20.x
 ```bash
 git clone https://github.com/YuFenfen-ai/FlowLabLite.git
 cd FlowLabLite
-moon test --target wasm          # 83 tests should all pass
+moon test --target wasm          # 165 tests should all pass
 bash build_wasm.sh release       # build the production WASM
 ```
 
@@ -39,10 +39,11 @@ bash build_wasm.sh release       # build the production WASM
 ## 2. Project Layout Walkthrough
 
 ```
-cmd/main/main.mbt          ← all solver code (~2500 lines)
-cmd/main/main_wbtest.mbt   ← tests T1–T58 (functional)
-cmd/main/main_ext_wbtest.mbt ← tests T59–T83 (engineering quality)
-cmd/main/moon.pkg.json     ← WASM exports list (62 functions)
+cmd/main/main.mbt          ← all solver code (~3000+ lines)
+cmd/main/main_wbtest.mbt   ← tests T1–T58 (core solvers)
+cmd/main/main_ext_wbtest.mbt ← tests T59–T152 (extended features/3D/advanced)
+cmd/main3d/main3d_wbtest.mbt ← tests 3D solvers (13 basic tests)
+cmd/main/moon.pkg.json     ← WASM exports list (121 functions)
 docs/arch.md               ← architecture overview
 docs/api_reference.md      ← WASM function signatures
 ```
@@ -53,16 +54,17 @@ Code is organised in layers within `main.mbt`:
 3. Utility functions (`create_zeros_2d`, `copy_2d_array`)
 4. Chorin solver (GS pressure)
 5. SIMPLE solver
-6. Chorin-PCG solver + DILU/DIC/GAMG preconditioners  ← `[Layer 2 ext]`
+6. Chorin-PCG solver + DILU/DIC/GAMG preconditioners
 7. MAC staggered solver
-8. WASM exports
+8. RK3, FVM, Scalar, Boussinesq, Channel solvers
+9. WASM exports
 
 ---
 
 ## 3. Running Tests
 
 ```bash
-# Run all 83 tests on the wasm target (required — native target differs)
+# Run all 165 tests on the wasm target (required — native target differs)
 moon test --target wasm
 
 # Run a single named test (prefix match)

@@ -33,10 +33,10 @@ FlowLabLite/
 │   ├── main.mbt              # All solver code (Chorin + SIMPLE + PCG + MAC) + WASM API
 │   ├── main_bench.mbt        # Micro-benchmark (fib baseline)
 │   ├── main_wbtest.mbt       # White-box tests T1–T58 (original suite)
-│   ├── main_ext_wbtest.mbt   # White-box tests T59–T83 (extended + I/O)
+│   ├── main_ext_wbtest.mbt   # White-box tests T59–T152 (unit/integration/system/regression/I/O/3D/extended)
 │   ├── main.html             # Browser visualization (heatmaps + streamline overlay)
 │   ├── local_viewer.html     # Browser viewer for locally computed JSON (4-solver tabs)
-│   ├── moon.pkg.json         # Package config: imports, link/exports (62 functions)
+│   ├── moon.pkg.json         # Package config: imports, link/exports (121 functions)
 │   └── ...                   # Other solver and I/O modules
 ├── cmd/main3d/               # 3D solver (main3d.mbt, main3d.html, etc.)
 ├── lib/
@@ -59,7 +59,8 @@ FlowLabLite/
 **165 tests, all passing** (`moon test --target wasm`)
 
 - `cmd/main/main_wbtest.mbt` — T1–T58 (core/physics/preconditioner)
-- `cmd/main/main_ext_wbtest.mbt` — T59–T165 (unit/integration/system/regression/I/O/3D)
+- `cmd/main/main_ext_wbtest.mbt` — T59–T152 (unit/integration/system/regression/I/O/3D/extended)
+- `cmd/main3d/main3d_wbtest.mbt` — 3D solver tests
 
 See [docs/test_report_20260417.md](docs/test_report_20260417.md) and [docs/test_report_io_20260418.md](docs/test_report_io_20260418.md) for details.
 
@@ -101,8 +102,7 @@ See [docs/test_report_20260417.md](docs/test_report_20260417.md) and [docs/test_
 | [api_reference.md](docs/api_reference.md) | All WASM exported function signatures |
 | [dev_guide.md](docs/dev_guide.md) | Development environment, AI-assisted workflow |
 | [ghia_validation.md](docs/ghia_validation.md) | Ghia (1982) numerical benchmark validation |
-| [test_report_20260417.md](docs/test_report_20260417.md) | Detailed test suite report (83 tests) |
-| [test_report_io_20260418.md](docs/test_report_io_20260418.md) | I/O module test report (8 new tests) |
+| [test_report.md](docs/test_report.md) | Complete test validation (165 tests: T1–T152 + 3D) |
 | [preconditioner_theory.md](docs/preconditioner_theory.md) | Preconditioner mathematical theory |
 | [preconditioner_plan.md](docs/preconditioner_plan.md) | Preconditioner implementation plan |
 | [flow.md](docs/flow.md) | Execution flow diagrams (Mermaid) |
@@ -195,12 +195,12 @@ cd FlowLabLite
 ### 3. Run the tests
 
 ```bash
-moon test --target wasm    # runs all 83 tests (original T1–T58 + extended T59–T83)
+moon test --target wasm    # runs all 165 tests (T1–T58 + T59–T152 + 3D)
 ```
 
 Expected output:
 ```
-Total tests: 83, passed: 83, failed: 0. #latest version: Total tests: 165
+Total tests: 165, passed: 165, failed: 0
 ```
 
 ### 4. Build the WASM binary
@@ -367,14 +367,15 @@ Staggered arrangement with PCG pressure solve:
 ### Running tests
 
 ```bash
-moon test --target wasm      # 83 tests on wasm target
+moon test --target wasm      # 165 tests on wasm target
 ```
 
-### Test summary (83 tests, all passing)
+### Test summary (165 tests, all passing)
 
-Two test files are discovered automatically:
-- `cmd/main/main_wbtest.mbt` — T1–T58 (original functional tests)
-- `cmd/main/main_ext_wbtest.mbt` — T59–T83 (extended suite: unit / integration / system / regression)
+Three test files are discovered automatically:
+- `cmd/main/main_wbtest.mbt` — T1–T58 (core solvers + preconditioners)
+- `cmd/main/main_ext_wbtest.mbt` — T59–T152 (extended: unit/integration/system/regression/I/O/3D/advanced)
+- `cmd/main3d/main3d_wbtest.mbt` — 3D solver tests (13 basic tests)
 
 #### Chorin solver (T1–T16)
 
@@ -446,9 +447,9 @@ Two test files are discovered automatically:
 | T49–T54 | DIC preconditioner | IC(0) Cholesky, BC preservation, < 1% error vs Jacobi PCG |
 | T55–T58 | GAMG preconditioner | 2-level V-cycle, BC preservation, < 1% error vs Jacobi PCG |
 
-#### Extended suite (T59–T83) — `main_ext_wbtest.mbt`
+#### Extended suite (T59–T152) — `main_ext_wbtest.mbt` + `main3d_wbtest.mbt`
 
-| Range | Category | Validates |
+Core tests (T59–T83) plus advanced features (T84–T152):
 |---|---|---|
 | T59–T60 | Unit — array utilities | Deep-copy isolation, row independence |
 | T61–T63 | Unit — Laplacian operator | x²/y² polynomial exactness, harmonic zero |
