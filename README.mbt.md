@@ -285,7 +285,7 @@ Open `cmd/main/local_viewer.html` in a browser.
 
 ### Step 4 – Load results
 
-Drag & drop `results.json` onto the page. Solver tabs **Chorin / SIMPLE / PCG / MAC**
+Drag & drop `data/sample_results.json` onto the page. Solver tabs **Chorin / SIMPLE / PCG / MAC**
 appear when the JSON contains multiple solvers. Clicking a tab switches all plots
 and statistics to that solver. For MAC, the grid size shown is 40×40 (cell centres).
 
