@@ -127,6 +127,61 @@ pub fn get_3d_max_speed() -> Double {
   m
 }
 
+fn speed_at_3d(
+  u : Array[Array[Array[Double]]],
+  v : Array[Array[Array[Double]]],
+  w : Array[Array[Array[Double]]],
+  i : Int, j : Int, k : Int,
+) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    let uu = u[i][j][k]
+    let vv = v[i][j][k]
+    let ww = w[i][j][k]
+    (uu * uu + vv * vv + ww * ww).sqrt()
+  } else { 0.0 }
+}
+
+fn lid_mean_u_3d(u : Array[Array[Array[Double]]]) -> Double {
+  let mut sum = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      sum = sum + u[i][j][nz3 - 1]
+    }
+  }
+  sum / (ny3 * nx3).to_double()
+}
+
+fn kinetic_energy_3d(
+  u : Array[Array[Array[Double]]],
+  v : Array[Array[Array[Double]]],
+  w : Array[Array[Array[Double]]],
+) -> Double {
+  let mut sum = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let uu = u[i][j][k]
+        let vv = v[i][j][k]
+        let ww = w[i][j][k]
+        sum = sum + 0.5 * (uu * uu + vv * vv + ww * ww)
+      }
+    }
+  }
+  sum * dx3 * dy3 * dz3
+}
+
+pub fn get_3d_center_speed() -> Double {
+  speed_at_3d(g_u3[0], g_v3[0], g_w3[0], ny3 / 2, nx3 / 2, nz3 / 2)
+}
+
+pub fn get_3d_lid_mean_u() -> Double {
+  lid_mean_u_3d(g_u3[0])
+}
+
+pub fn get_3d_kinetic_energy() -> Double {
+  kinetic_energy_3d(g_u3[0], g_v3[0], g_w3[0])
+}
+
 pub fn get_3d_divergence_norm() -> Double {
   let mut sum = 0.0
   let count = (ny3 - 2) * (nx3 - 2) * (nz3 - 2)

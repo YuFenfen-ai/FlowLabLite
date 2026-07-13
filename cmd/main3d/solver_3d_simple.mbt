@@ -200,6 +200,18 @@ pub fn get_3d_simple_max_speed() -> Double {
   m
 }
 
+pub fn get_3d_simple_center_speed() -> Double {
+  speed_at_3d(g_u3s[0], g_v3s[0], g_w3s[0], ny3 / 2, nx3 / 2, nz3 / 2)
+}
+
+pub fn get_3d_simple_lid_mean_u() -> Double {
+  lid_mean_u_3d(g_u3s[0])
+}
+
+pub fn get_3d_simple_kinetic_energy() -> Double {
+  kinetic_energy_3d(g_u3s[0], g_v3s[0], g_w3s[0])
+}
+
 pub fn get_3d_simple_divergence_norm() -> Double {
   let mut sum = 0.0
   let count = (ny3 - 2) * (nx3 - 2) * (nz3 - 2)

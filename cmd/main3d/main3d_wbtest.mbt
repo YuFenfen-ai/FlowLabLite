@@ -19,6 +19,9 @@
 //   T11: After 2 SIMPLE iters, u near lid is non-zero.
 //   T12: SIMPLE divergence norm finite after 5 iters.
 //   T13: SIMPLE lid BC preserved after 10 iters.
+//   T14: 3D Chorin diagnostics report lid mean, center speed, kinetic energy.
+//   T15: 3D PCG diagnostics report lid mean, center speed, kinetic energy.
+//   T16: 3D SIMPLE diagnostics report lid mean, center speed, kinetic energy.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -147,4 +150,32 @@ test "simple_lid_bc_preserved_after_10_iters" {
     }
   }
   assert_true(ok)
+}
+
+// ── Diagnostics tests ───────────────────────────────────────────────────────
+test "chorin_3d_diagnostics_after_3_steps" {
+  init_3d()
+  run_3d_n_steps(3)
+  assert_true(approx3(get_3d_lid_mean_u(), 1.0, 1.0e-12))
+  assert_true(get_3d_center_speed() >= 0.0)
+  assert_true(get_3d_center_speed() <= get_3d_max_speed() + 1.0e-12)
+  assert_true(get_3d_kinetic_energy() > 0.0)
+}
+
+test "pcg_3d_diagnostics_after_3_steps" {
+  init_3d_pcg()
+  run_3d_pcg_n_steps(3)
+  assert_true(approx3(get_3d_pcg_lid_mean_u(), 1.0, 1.0e-12))
+  assert_true(get_3d_pcg_center_speed() >= 0.0)
+  assert_true(get_3d_pcg_center_speed() <= get_3d_pcg_max_speed() + 1.0e-12)
+  assert_true(get_3d_pcg_kinetic_energy() > 0.0)
+}
+
+test "simple_3d_diagnostics_after_3_iters" {
+  init_3d_simple()
+  run_3d_simple_n_iter(3)
+  assert_true(approx3(get_3d_simple_lid_mean_u(), 1.0, 1.0e-12))
+  assert_true(get_3d_simple_center_speed() >= 0.0)
+  assert_true(get_3d_simple_center_speed() <= get_3d_simple_max_speed() + 1.0e-12)
+  assert_true(get_3d_simple_kinetic_energy() > 0.0)
 }
