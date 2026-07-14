@@ -5,7 +5,7 @@
 **分支/提交**: main / f6084ac  
 **测试命令**: `moon test --target wasm`（Wasmtime 运行时）  
 **报告日期**: 2026-04-20  
-**执行结果**: **165 / 165 通过，0 失败** ✅
+**执行结果**: **168 / 168 通过，0 失败** ✅
 
 ---
 
@@ -26,8 +26,8 @@
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | 四大求解器基础功能 + 预条件器 |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T152 | 94 | 单元、集成、系统、回归、I/O、高级特性 |
-| `cmd/main3d/main3d_wbtest.mbt` | 13 basic | 13 | 3D Chorin/PCG/SIMPLE 基础验证 |
-| **合计** | T1–T152 + 3D | **165** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 16 basic | 16 | 3D Chorin/PCG/SIMPLE 基础验证 + diagnostics |
+| **合计** | T1–T152 + 3D | **168** | — |
 
 ---
 
@@ -290,6 +290,11 @@
 - T12: 散度有限
 - T13: BC 保持
 
+### 3D diagnostics (T14–T16)
+- T14: GS Chorin lid mean, center speed, and kinetic energy diagnostics
+- T15: Chorin-PCG lid mean, center speed, and kinetic energy diagnostics
+- T16: SIMPLE lid mean, center speed, and kinetic energy diagnostics
+
 **验证成果**: 三维求解器扩展保持二维核心算法的正确性。
 
 ---
@@ -338,13 +343,13 @@ CG 直接求解 SPD 系统，快速精确。
 ```bash
 $ moon test --target wasm
 [...compiling...]
-Total tests: 165
-  passed: 165
+Total tests: 168
+  passed: 168
   failed: 0
 Execution time: ~15s (Wasmtime)
 ```
 
-**所有 165 个测试通过，0 失败。** ✅
+**所有 168 个测试通过，0 失败。** ✅
 
 ---
 
@@ -361,7 +366,7 @@ Execution time: ~15s (Wasmtime)
 
 ## 结论
 
-FlowLabLite 项目已通过完整的 **165 个测试**验证，覆盖：
+FlowLabLite 项目已通过完整的 **168 个测试**验证，覆盖：
 - ✅ 四大 2D 求解器（Chorin, SIMPLE, Chorin-PCG, MAC）
 - ✅ 六个扩展求解器（RK3-3D, FVM, Scalar, Boussinesq, Channel, ...）
 - ✅ 三种预条件器（DILU, DIC, GAMG）
@@ -375,4 +380,4 @@ FlowLabLite 项目已通过完整的 **165 个测试**验证，覆盖：
 ---
 
 *本报告记录了 FlowLabLite 交付前的完整验证过程。*  
-*所有 165 个测试已在生产环境中验证通过。*
+*所有 168 个测试已在生产环境中验证通过。*
