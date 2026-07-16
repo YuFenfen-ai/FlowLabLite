@@ -1847,3 +1847,40 @@ test "curv_center_positive_bump" {
   // Sanity: magnitude of distortion is non-trivial (at least 0.01)
   assert_true(x_curv - x_uniform > 0.01)
 }
+
+// ── 2D Airfoil Geometry Tests (T153–T157) ──────────────────────────────────
+
+// T153 [Unit / BVA] NACA 0012 half-thickness is zero at leading/trailing edges.
+test "airfoil_half_thickness_zero_at_edges" {
+  assert_true(airfoil_half_thickness(0.0).abs() < 1.0e-12)
+  assert_true(airfoil_half_thickness(1.0).abs() < 2.0e-3)
+}
+
+// T154 [Unit / OBT] The symmetric NACA 0012 profile has positive mid-chord thickness.
+test "airfoil_half_thickness_positive_mid_chord" {
+  let yt = airfoil_half_thickness(0.5)
+  assert_true(yt > 0.04)
+  assert_true(yt < 0.06)
+}
+
+// T155 [Unit / BVA] The default airfoil mask includes the centerline and excludes far field.
+test "airfoil_solid_mask_centerline_only" {
+  assert_eq(get_airfoil_solid_at(1.0, 1.0), 1)
+  assert_eq(get_airfoil_solid_at(1.0, 1.2), 0)
+  assert_eq(get_airfoil_solid_at(0.25, 1.0), 0)
+}
+
+// T156 [Unit / Regression] Grid mask maps the domain center node into the airfoil.
+test "airfoil_grid_mask_center_node" {
+  set_grid_size(41, 41)
+  assert_eq(get_airfoil_mask_at(20, 20), 1)
+  assert_eq(get_airfoil_mask_at(0, 0), 0)
+}
+
+// T157 [System] Airfoil blocked-cell count is non-zero and bounded on the default grid.
+test "airfoil_mask_count_bounded" {
+  set_grid_size(41, 41)
+  let n = get_airfoil_solid_cell_count()
+  assert_true(n > 0)
+  assert_true(n < get_nx() * get_ny() / 4)
+}

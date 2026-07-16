@@ -127,7 +127,11 @@
         "get_curv_nonortho_at",
         "get_curv_g11_at",
         "get_curv_g12_at",
-        "get_curv_g22_at"
+        "get_curv_g22_at",
+        "airfoil_half_thickness",
+        "get_airfoil_solid_at",
+        "get_airfoil_mask_at",
+        "get_airfoil_solid_cell_count"
       ],
       "export-memory-name": "memory"
     },
