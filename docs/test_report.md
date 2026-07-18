@@ -5,7 +5,7 @@
 **分支/提交**: main / f6084ac  
 **测试命令**: `moon test --target wasm`（Wasmtime 运行时）  
 **报告日期**: 2026-04-20  
-**执行结果**: **173 / 173 通过，0 失败** ✅
+**执行结果**: **178 / 178 通过，0 失败** ✅
 
 ---
 
@@ -14,7 +14,7 @@
 2. [测试设计原则](#测试设计原则)
 3. [模块覆盖详情](#模块覆盖详情)
 4. [核心测试（T1–T83）](#核心测试t1t83)
-5. [扩展特性测试（T84–T157）](#扩展特性测试t84t157)
+5. [扩展特性测试（T84–T162）](#扩展特性测试t84t162)
 6. [3D 求解器测试](#3d-求解器测试)
 7. [集成验证](#集成验证)
 
@@ -25,9 +25,9 @@
 | 文件 | 用例编号 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | 四大求解器基础功能 + 预条件器 |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T157 | 99 | 单元、集成、系统、回归、I/O、高级特性、2D 翼型几何 |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T162 | 104 | 单元、集成、系统、回归、I/O、高级特性、2D 翼型几何/来流 |
 | `cmd/main3d/main3d_wbtest.mbt` | 16 basic | 16 | 3D Chorin/PCG/SIMPLE 基础验证 + diagnostics |
-| **合计** | T1–T157 + 3D | **173** | — |
+| **合计** | T1–T162 + 3D | **178** | — |
 
 ---
 
@@ -166,7 +166,7 @@
 
 ---
 
-## 扩展特性测试（T84–T157）
+## 扩展特性测试（T84–T162）
 
 ### T84–T91: I/O 模块格式验证
 
@@ -275,6 +275,12 @@
 
 ---
 
+### T158–T162: 2D airfoil inflow
+
+**验证**: Uniform free-stream initialization, no-slip solid cells, safe out-of-range access, blockage ratio, and initial disturbance magnitude.
+
+---
+
 ## 3D 求解器测试
 
 ### GS Chorin 3D (T1–T5)
@@ -349,13 +355,13 @@ CG 直接求解 SPD 系统，快速精确。
 ```bash
 $ moon test --target wasm
 [...compiling...]
-Total tests: 173
-  passed: 173
+Total tests: 178
+  passed: 178
   failed: 0
 Execution time: ~15s (Wasmtime)
 ```
 
-**所有 173 个测试通过，0 失败。** ✅
+**所有 178 个测试通过，0 失败。** ✅
 
 ---
 
@@ -364,15 +370,15 @@ Execution time: ~15s (Wasmtime)
 | 文件 | 行数 | 说明 |
 |---|---|---|
 | `cmd/main/main_wbtest.mbt` | 951 | T1–T58 基础测试 |
-| `cmd/main/main_ext_wbtest.mbt` | 1883 | T59–T157 扩展测试 |
+| `cmd/main/main_ext_wbtest.mbt` | 1920 | T59–T162 扩展测试 |
 | `cmd/main3d/main3d_wbtest.mbt` | 181 | 3D 求解器测试 |
-| **合计** | **3015** | — |
+| **合计** | **3052** | — |
 
 ---
 
 ## 结论
 
-FlowLabLite 项目已通过完整的 **173 个测试**验证，覆盖：
+FlowLabLite 项目已通过完整的 **178 个测试**验证，覆盖：
 - ✅ 四大 2D 求解器（Chorin, SIMPLE, Chorin-PCG, MAC）
 - ✅ 六个扩展求解器（RK3-3D, FVM, Scalar, Boussinesq, Channel, ...）
 - ✅ 三种预条件器（DILU, DIC, GAMG）
@@ -386,4 +392,4 @@ FlowLabLite 项目已通过完整的 **173 个测试**验证，覆盖：
 ---
 
 *本报告记录了 FlowLabLite 交付前的完整验证过程。*  
-*所有 173 个测试已在生产环境中验证通过。*
+*所有 178 个测试已在生产环境中验证通过。*
