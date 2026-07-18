@@ -212,14 +212,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**168 tests, passed: 168, failed: 0**
+**当前状态**：**173 tests, passed: 173, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T152 | 94 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T157 | 99 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil geometry |
 | `cmd/main3d/main3d_wbtest.mbt` | 16 basic | 16 | 3D: Chorin GS, PCG, SIMPLE, diagnostics |
-| **合计** | T1–T152 + 3D | **168** | — |
+| **合计** | T1–T157 + 3D | **173** | — |
 
 ### 测试分组详情
 
@@ -252,6 +252,7 @@ struct SolverExport {
 | 非均匀网格 | T138–T142 | tanh 坐标、单调性、均匀极限、拉伸、Laplacian 精度 |
 | 曲线网格 | T143–T147 | 恒等映射、Jacobian、边界保持、非正交性、位移 |
 | 运行时网格调整 | T148–T152 | 网格尺寸更新、小网格运行、散度有限、重置、钳制 |
+| 2D 翼型几何 | T153–T157 | NACA 0012 厚度、实体判定、网格 mask、阻塞单元计数 |
 
 ---
 
