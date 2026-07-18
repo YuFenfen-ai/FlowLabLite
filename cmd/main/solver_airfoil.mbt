@@ -7,6 +7,7 @@ let airfoil_x_le : Double = 0.5
 let airfoil_y_mid : Double = 1.0
 let airfoil_chord_len : Double = 1.0
 let airfoil_thickness_ratio : Double = 0.12
+let airfoil_u_inf : Double = 1.0
 
 fn clamp01_airfoil(x : Double) -> Double {
   if x < 0.0 {
@@ -55,4 +56,39 @@ pub fn get_airfoil_solid_cell_count() -> Int {
     }
   }
   count
+}
+
+pub fn get_airfoil_u0_at(i : Int, j : Int) -> Double {
+  if i < 0 || i >= get_ny() || j < 0 || j >= get_nx() {
+    0.0
+  } else if get_airfoil_mask_at(i, j) == 1 {
+    0.0
+  } else {
+    airfoil_u_inf
+  }
+}
+
+pub fn get_airfoil_v0_at(i : Int, j : Int) -> Double {
+  if i < 0 || i >= get_ny() || j < 0 || j >= get_nx() {
+    0.0
+  } else {
+    0.0
+  }
+}
+
+pub fn get_airfoil_blockage_ratio() -> Double {
+  let total = get_nx() * get_ny()
+  if total > 0 {
+    get_airfoil_solid_cell_count().to_double() / total.to_double()
+  } else {
+    0.0
+  }
+}
+
+pub fn get_airfoil_disturbance_at(i : Int, j : Int) -> Double {
+  if i < 0 || i >= get_ny() || j < 0 || j >= get_nx() {
+    0.0
+  } else {
+    (airfoil_u_inf - get_airfoil_u0_at(i, j)).abs()
+  }
 }

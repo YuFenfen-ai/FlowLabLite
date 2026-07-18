@@ -1884,3 +1884,40 @@ test "airfoil_mask_count_bounded" {
   assert_true(n > 0)
   assert_true(n < get_nx() * get_ny() / 4)
 }
+
+// ── 2D Airfoil Inflow Tests (T158–T162) ────────────────────────────────────
+
+// T158 [Unit] Free stream is unit x-velocity and zero y-velocity away from the airfoil.
+test "airfoil_inflow_free_stream_far_field" {
+  set_grid_size(41, 41)
+  assert_true((get_airfoil_u0_at(5, 5) - 1.0).abs() < 1.0e-12)
+  assert_true(get_airfoil_v0_at(5, 5).abs() < 1.0e-12)
+}
+
+// T159 [Unit] Solid mask cells are initialized with no-slip velocity.
+test "airfoil_inflow_solid_cells_no_slip" {
+  set_grid_size(41, 41)
+  assert_true(get_airfoil_u0_at(20, 20).abs() < 1.0e-12)
+  assert_true(get_airfoil_v0_at(20, 20).abs() < 1.0e-12)
+}
+
+// T160 [Unit / BVA] Out-of-range airfoil initial-field accessors are safe.
+test "airfoil_inflow_out_of_range_zero" {
+  assert_true(get_airfoil_u0_at(-1, 20).abs() < 1.0e-12)
+  assert_true(get_airfoil_v0_at(20, 100).abs() < 1.0e-12)
+}
+
+// T161 [System] Blockage ratio is positive and small for the default airfoil.
+test "airfoil_blockage_ratio_bounded" {
+  set_grid_size(41, 41)
+  let ratio = get_airfoil_blockage_ratio()
+  assert_true(ratio > 0.0)
+  assert_true(ratio < 0.25)
+}
+
+// T162 [Regression] Disturbance magnitude is non-zero in solid cells and zero in far field.
+test "airfoil_initial_disturbance_magnitude" {
+  set_grid_size(41, 41)
+  assert_true((get_airfoil_disturbance_at(20, 20) - 1.0).abs() < 1.0e-12)
+  assert_true(get_airfoil_disturbance_at(5, 5).abs() < 1.0e-12)
+}

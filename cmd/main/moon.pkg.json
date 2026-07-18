@@ -131,7 +131,11 @@
         "airfoil_half_thickness",
         "get_airfoil_solid_at",
         "get_airfoil_mask_at",
-        "get_airfoil_solid_cell_count"
+        "get_airfoil_solid_cell_count",
+        "get_airfoil_u0_at",
+        "get_airfoil_v0_at",
+        "get_airfoil_blockage_ratio",
+        "get_airfoil_disturbance_at"
       ],
       "export-memory-name": "memory"
     },
