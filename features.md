@@ -212,14 +212,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**178 tests, passed: 178, failed: 0**
+**当前状态**：**183 tests, passed: 183, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T162 | 104 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil geometry/inflow |
-| `cmd/main3d/main3d_wbtest.mbt` | 16 basic | 16 | 3D: Chorin GS, PCG, SIMPLE, diagnostics |
-| **合计** | T1–T162 + 3D | **178** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 21 basic | 21 | 3D: Chorin GS, PCG, SIMPLE, diagnostics, airfoil geometry |
+| **合计** | T1–T162 + 3D | **183** | — |
 
 ### 测试分组详情
 
