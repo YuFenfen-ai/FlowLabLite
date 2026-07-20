@@ -49,7 +49,12 @@
         "get_3d_simple_center_speed",
         "get_3d_simple_lid_mean_u",
         "get_3d_simple_kinetic_energy",
-        "get_3d_simple_divergence_norm"
+        "get_3d_simple_divergence_norm",
+        "airfoil3d_half_thickness",
+        "get_airfoil3d_solid_at",
+        "get_airfoil3d_mask_at",
+        "get_airfoil3d_solid_cell_count",
+        "get_airfoil3d_blockage_ratio"
       ],
       "export-memory-name": "memory"
     },
@@ -101,7 +106,12 @@
         "get_3d_simple_center_speed",
         "get_3d_simple_lid_mean_u",
         "get_3d_simple_kinetic_energy",
-        "get_3d_simple_divergence_norm"
+        "get_3d_simple_divergence_norm",
+        "airfoil3d_half_thickness",
+        "get_airfoil3d_solid_at",
+        "get_airfoil3d_mask_at",
+        "get_airfoil3d_solid_cell_count",
+        "get_airfoil3d_blockage_ratio"
       ],
       "export-memory-name": "memory"
     }

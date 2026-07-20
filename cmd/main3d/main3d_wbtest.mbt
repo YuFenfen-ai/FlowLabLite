@@ -22,6 +22,11 @@
 //   T14: 3D Chorin diagnostics report lid mean, center speed, kinetic energy.
 //   T15: 3D PCG diagnostics report lid mean, center speed, kinetic energy.
 //   T16: 3D SIMPLE diagnostics report lid mean, center speed, kinetic energy.
+//   T17: 3D airfoil half-thickness matches the 2D NACA profile.
+//   T18: 3D airfoil mask includes center span and excludes far field.
+//   T19: 3D grid mask maps the cavity center node into the extruded airfoil.
+//   T20: 3D airfoil solid count is bounded.
+//   T21: 3D airfoil blockage ratio is positive and small.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -178,4 +183,34 @@ test "simple_3d_diagnostics_after_3_iters" {
   assert_true(get_3d_simple_center_speed() >= 0.0)
   assert_true(get_3d_simple_center_speed() <= get_3d_simple_max_speed() + 1.0e-12)
   assert_true(get_3d_simple_kinetic_energy() > 0.0)
+}
+
+// ── 3D Airfoil Geometry Tests ──────────────────────────────────────────────
+test "airfoil3d_half_thickness_positive_mid_chord" {
+  let yt = airfoil3d_half_thickness(0.5)
+  assert_true(yt > 0.04)
+  assert_true(yt < 0.06)
+}
+
+test "airfoil3d_solid_mask_center_span_only" {
+  assert_eq(get_airfoil3d_solid_at(1.0, 1.0, 1.0), 1)
+  assert_eq(get_airfoil3d_solid_at(1.0, 1.2, 1.0), 0)
+  assert_eq(get_airfoil3d_solid_at(1.0, 1.0, 0.2), 0)
+}
+
+test "airfoil3d_grid_mask_center_node" {
+  assert_eq(get_airfoil3d_mask_at(10, 10, 10), 1)
+  assert_eq(get_airfoil3d_mask_at(0, 0, 0), 0)
+}
+
+test "airfoil3d_solid_count_bounded" {
+  let n = get_airfoil3d_solid_cell_count()
+  assert_true(n > 0)
+  assert_true(n < get_3d_nx() * get_3d_ny() * get_3d_nz() / 4)
+}
+
+test "airfoil3d_blockage_ratio_bounded" {
+  let ratio = get_airfoil3d_blockage_ratio()
+  assert_true(ratio > 0.0)
+  assert_true(ratio < 0.25)
 }
