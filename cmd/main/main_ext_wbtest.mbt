@@ -1921,3 +1921,46 @@ test "airfoil_initial_disturbance_magnitude" {
   assert_true((get_airfoil_disturbance_at(20, 20) - 1.0).abs() < 1.0e-12)
   assert_true(get_airfoil_disturbance_at(5, 5).abs() < 1.0e-12)
 }
+
+// ── 2D Turbine Passage Geometry Tests (T163–T167) ──────────────────────────
+
+// T163 [Unit / BVA] Turbine passage inlet and outlet wall positions are fixed.
+test "turbine_passage_wall_endpoints" {
+  assert_true((get_turbine_lower_wall_at(0.0) - 0.35).abs() < 1.0e-12)
+  assert_true((get_turbine_upper_wall_at(0.0) - 1.65).abs() < 1.0e-12)
+  assert_true((get_turbine_lower_wall_at(2.0) - 0.35).abs() < 1.0e-12)
+  assert_true((get_turbine_upper_wall_at(2.0) - 1.65).abs() < 1.0e-12)
+}
+
+// T164 [Unit] Turbine passage gap stays positive across the domain.
+test "turbine_passage_gap_positive" {
+  let mut min_gap = 10.0
+  for j = 0; j < 41; j = j + 1 {
+    let x = j.to_double() * 0.05
+    let gap = get_turbine_upper_wall_at(x) - get_turbine_lower_wall_at(x)
+    if gap < min_gap { min_gap = gap }
+  }
+  assert_true(min_gap > 0.5)
+}
+
+// T165 [Unit / BVA] Physical fluid mask includes mid-passage and excludes walls.
+test "turbine_passage_physical_mask" {
+  assert_eq(get_turbine_fluid_at(1.0, 1.0), 1)
+  assert_eq(get_turbine_fluid_at(1.0, 0.1), 0)
+  assert_eq(get_turbine_fluid_at(1.0, 1.9), 0)
+}
+
+// T166 [Unit] Grid fluid mask maps default center node into the passage.
+test "turbine_passage_grid_mask_center" {
+  set_grid_size(41, 41)
+  assert_eq(get_turbine_mask_at(20, 20), 1)
+  assert_eq(get_turbine_mask_at(0, 20), 0)
+}
+
+// T167 [System] Turbine fluid-cell count is bounded.
+test "turbine_passage_fluid_count_bounded" {
+  set_grid_size(41, 41)
+  let n = get_turbine_fluid_cell_count()
+  assert_true(n > get_nx() * get_ny() / 3)
+  assert_true(n < get_nx() * get_ny())
+}
