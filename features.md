@@ -212,14 +212,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**183 tests, passed: 183, failed: 0**
+**当前状态**：**188 tests, passed: 188, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T162 | 104 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil geometry/inflow |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T167 | 109 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil, turbine passage |
 | `cmd/main3d/main3d_wbtest.mbt` | 21 basic | 21 | 3D: Chorin GS, PCG, SIMPLE, diagnostics, airfoil geometry |
-| **合计** | T1–T162 + 3D | **183** | — |
+| **合计** | T1–T167 + 3D | **188** | — |
 
 ### 测试分组详情
 
@@ -254,6 +254,7 @@ struct SolverExport {
 | 运行时网格调整 | T148–T152 | 网格尺寸更新、小网格运行、散度有限、重置、钳制 |
 | 2D 翼型几何 | T153–T157 | NACA 0012 厚度、实体判定、网格 mask、阻塞单元计数 |
 | 2D 翼型来流 | T158–T162 | 均匀来流、固体 no-slip、安全索引、阻塞率、扰动量 |
+| 2D 水轮机流道 | T163–T167 | hub/shroud 壁面、多项式通道、流体 mask、网格计数 |
 
 ---
 
