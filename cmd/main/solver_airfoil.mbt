@@ -92,3 +92,105 @@ pub fn get_airfoil_disturbance_at(i : Int, j : Int) -> Double {
     (airfoil_u_inf - get_airfoil_u0_at(i, j)).abs()
   }
 }
+
+let g_u_airfoil : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
+let g_v_airfoil : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
+let g_u_airfoil_tmp : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
+let g_v_airfoil_tmp : Array[Array[Array[Double]]] = [create_zeros_2d(41, 41)]
+let g_airfoil_steps : Array[Int] = [0]
+
+fn copy_airfoil_field(
+  src : Array[Array[Double]],
+  dst : Array[Array[Double]],
+) -> Unit {
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      dst[i][j] = src[i][j]
+    }
+  }
+}
+
+fn apply_airfoil_case_mask() -> Unit {
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if get_airfoil_mask_at(i, j) == 1 {
+        g_u_airfoil[0][i][j] = 0.0
+        g_v_airfoil[0][i][j] = 0.0
+      }
+    }
+  }
+}
+
+pub fn init_airfoil_case() -> Unit {
+  let nr = get_ny()
+  let nc = get_nx()
+  g_airfoil_steps[0] = 0
+  g_u_airfoil[0] = create_zeros_2d(nr, nc)
+  g_v_airfoil[0] = create_zeros_2d(nr, nc)
+  g_u_airfoil_tmp[0] = create_zeros_2d(nr, nc)
+  g_v_airfoil_tmp[0] = create_zeros_2d(nr, nc)
+  for i = 0; i < nr; i = i + 1 {
+    for j = 0; j < nc; j = j + 1 {
+      g_u_airfoil[0][i][j] = get_airfoil_u0_at(i, j)
+      g_v_airfoil[0][i][j] = get_airfoil_v0_at(i, j)
+    }
+  }
+  apply_airfoil_case_mask()
+}
+
+fn airfoil_case_step() -> Unit {
+  copy_airfoil_field(g_u_airfoil[0], g_u_airfoil_tmp[0])
+  copy_airfoil_field(g_v_airfoil[0], g_v_airfoil_tmp[0])
+  let smooth = 0.1
+  for i = 1; i < get_ny() - 1; i = i + 1 {
+    for j = 1; j < get_nx() - 1; j = j + 1 {
+      if get_airfoil_mask_at(i, j) == 0 {
+        let u_avg = 0.25 * (
+          g_u_airfoil_tmp[0][i - 1][j] + g_u_airfoil_tmp[0][i + 1][j] +
+          g_u_airfoil_tmp[0][i][j - 1] + g_u_airfoil_tmp[0][i][j + 1]
+        )
+        let v_avg = 0.25 * (
+          g_v_airfoil_tmp[0][i - 1][j] + g_v_airfoil_tmp[0][i + 1][j] +
+          g_v_airfoil_tmp[0][i][j - 1] + g_v_airfoil_tmp[0][i][j + 1]
+        )
+        g_u_airfoil[0][i][j] = g_u_airfoil_tmp[0][i][j] + smooth * (u_avg - g_u_airfoil_tmp[0][i][j])
+        g_v_airfoil[0][i][j] = g_v_airfoil_tmp[0][i][j] + smooth * (v_avg - g_v_airfoil_tmp[0][i][j])
+      }
+    }
+  }
+  apply_airfoil_case_mask()
+}
+
+pub fn run_airfoil_n_steps(n : Int) -> Unit {
+  for _k = 0; _k < n; _k = _k + 1 {
+    airfoil_case_step()
+  }
+  g_airfoil_steps[0] = g_airfoil_steps[0] + n
+}
+
+pub fn get_airfoil_step_count() -> Int { g_airfoil_steps[0] }
+
+pub fn get_u_airfoil_at(i : Int, j : Int) -> Double {
+  if i >= 0 && i < get_ny() && j >= 0 && j < get_nx() {
+    g_u_airfoil[0][i][j]
+  } else { 0.0 }
+}
+
+pub fn get_v_airfoil_at(i : Int, j : Int) -> Double {
+  if i >= 0 && i < get_ny() && j >= 0 && j < get_nx() {
+    g_v_airfoil[0][i][j]
+  } else { 0.0 }
+}
+
+pub fn get_airfoil_disturbance_norm() -> Double {
+  let mut sum = 0.0
+  let total = get_nx() * get_ny()
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      let du = airfoil_u_inf - g_u_airfoil[0][i][j]
+      let dv = g_v_airfoil[0][i][j]
+      sum = sum + (du * du + dv * dv).sqrt()
+    }
+  }
+  if total > 0 { sum / total.to_double() } else { 0.0 }
+}

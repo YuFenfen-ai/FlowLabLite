@@ -1964,3 +1964,47 @@ test "turbine_passage_fluid_count_bounded" {
   assert_true(n > get_nx() * get_ny() / 3)
   assert_true(n < get_nx() * get_ny())
 }
+
+// ── 2D Airfoil Case State Tests (T168–T172) ────────────────────────────────
+
+// T168 [Unit] Airfoil case initialization resets independent state and counter.
+test "airfoil_case_init_resets_state" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  assert_eq(get_airfoil_step_count(), 0)
+  assert_true((get_u_airfoil_at(5, 5) - 1.0).abs() < 1.0e-12)
+  assert_true(get_v_airfoil_at(5, 5).abs() < 1.0e-12)
+}
+
+// T169 [Unit] Airfoil case applies no-slip velocity inside the solid mask.
+test "airfoil_case_solid_no_slip" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  assert_true(get_u_airfoil_at(20, 20).abs() < 1.0e-12)
+  assert_true(get_v_airfoil_at(20, 20).abs() < 1.0e-12)
+}
+
+// T170 [Unit / BVA] Airfoil case accessors are safe out of range.
+test "airfoil_case_accessors_out_of_range" {
+  init_airfoil_case()
+  assert_true(get_u_airfoil_at(-1, 20).abs() < 1.0e-12)
+  assert_true(get_v_airfoil_at(20, 100).abs() < 1.0e-12)
+}
+
+// T171 [Integration] Airfoil case step counter advances by requested steps.
+test "airfoil_case_step_counter_advances" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  run_airfoil_n_steps(3)
+  assert_eq(get_airfoil_step_count(), 3)
+}
+
+// T172 [System] Airfoil case disturbance norm remains finite after stepping.
+test "airfoil_case_disturbance_norm_finite" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  run_airfoil_n_steps(5)
+  let d = get_airfoil_disturbance_norm()
+  assert_true(d >= 0.0)
+  assert_true(d < 10.0)
+}
