@@ -27,6 +27,11 @@
 //   T19: 3D grid mask maps the cavity center node into the extruded airfoil.
 //   T20: 3D airfoil solid count is bounded.
 //   T21: 3D airfoil blockage ratio is positive and small.
+//   T22: 3D turbine passage wall endpoints are fixed.
+//   T23: 3D turbine passage gap remains positive.
+//   T24: 3D turbine physical mask includes mid-passage and excludes walls.
+//   T25: 3D turbine grid mask maps center node into the passage.
+//   T26: 3D turbine fluid-cell count and ratio are bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -213,4 +218,43 @@ test "airfoil3d_blockage_ratio_bounded" {
   let ratio = get_airfoil3d_blockage_ratio()
   assert_true(ratio > 0.0)
   assert_true(ratio < 0.25)
+}
+
+// ── 3D Turbine Passage Geometry Tests ──────────────────────────────────────
+test "turbine3d_wall_endpoints" {
+  assert_true((get_turbine3d_lower_wall_at(0.0) - 0.35).abs() < 1.0e-12)
+  assert_true((get_turbine3d_upper_wall_at(0.0) - 1.65).abs() < 1.0e-12)
+  assert_true((get_turbine3d_lower_wall_at(2.0) - 0.35).abs() < 1.0e-12)
+  assert_true((get_turbine3d_upper_wall_at(2.0) - 1.65).abs() < 1.0e-12)
+}
+
+test "turbine3d_passage_gap_positive" {
+  let mut min_gap = 10.0
+  for j = 0; j < 21; j = j + 1 {
+    let x = j.to_double() * 0.1
+    let gap = get_turbine3d_upper_wall_at(x) - get_turbine3d_lower_wall_at(x)
+    if gap < min_gap { min_gap = gap }
+  }
+  assert_true(min_gap > 0.5)
+}
+
+test "turbine3d_physical_mask" {
+  assert_eq(get_turbine3d_fluid_at(1.0, 1.0, 1.0), 1)
+  assert_eq(get_turbine3d_fluid_at(1.0, 0.1, 1.0), 0)
+  assert_eq(get_turbine3d_fluid_at(1.0, 1.0, 0.1), 0)
+}
+
+test "turbine3d_grid_mask_center" {
+  assert_eq(get_turbine3d_mask_at(10, 10, 10), 1)
+  assert_eq(get_turbine3d_mask_at(0, 10, 10), 0)
+}
+
+test "turbine3d_fluid_count_bounded" {
+  let n = get_turbine3d_fluid_cell_count()
+  let total = get_3d_nx() * get_3d_ny() * get_3d_nz()
+  assert_true(n > total / 6)
+  assert_true(n < total)
+  let ratio = get_turbine3d_blockage_ratio()
+  assert_true(ratio > 0.0)
+  assert_true(ratio < 1.0)
 }
