@@ -212,14 +212,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**198 tests, passed: 198, failed: 0**
+**当前状态**：**203 tests, passed: 203, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T172 | 114 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil case, turbine passage |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T177 | 119 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
 | `cmd/main3d/main3d_wbtest.mbt` | 26 basic | 26 | 3D: Chorin GS, PCG, SIMPLE, diagnostics, airfoil/turbine geometry |
-| **合计** | T1–T172 + 3D | **198** | — |
+| **合计** | T1–T177 + 3D | **203** | — |
 
 ### 测试分组详情
 
@@ -256,6 +256,7 @@ struct SolverExport {
 | 2D 翼型来流 | T158–T162 | 均匀来流、固体 no-slip、安全索引、阻塞率、扰动量 |
 | 2D 水轮机流道 | T163–T167 | hub/shroud 壁面、多项式通道、流体 mask、网格计数 |
 | 2D 翼型案例状态 | T168–T172 | 独立状态初始化、安全访问、步数推进、扰动范数 |
+| 2D 水轮机案例状态 | T173–T177 | 独立状态初始化、壁面置零、步数推进、速度范数 |
 
 ---
 
