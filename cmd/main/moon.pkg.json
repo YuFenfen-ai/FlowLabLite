@@ -146,7 +146,13 @@
         "get_airfoil_step_count",
         "get_u_airfoil_at",
         "get_v_airfoil_at",
-        "get_airfoil_disturbance_norm"
+        "get_airfoil_disturbance_norm",
+        "init_turbine_case",
+        "run_turbine_n_steps",
+        "get_turbine_step_count",
+        "get_u_turbine_at",
+        "get_v_turbine_at",
+        "get_turbine_speed_norm"
       ],
       "export-memory-name": "memory"
     },

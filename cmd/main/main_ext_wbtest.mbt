@@ -2008,3 +2008,47 @@ test "airfoil_case_disturbance_norm_finite" {
   assert_true(d >= 0.0)
   assert_true(d < 10.0)
 }
+
+// ── 2D Turbine Case State Tests (T173–T177) ────────────────────────────────
+
+// T173 [Unit] Turbine case initialization resets state and counter.
+test "turbine_case_init_resets_state" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  assert_eq(get_turbine_step_count(), 0)
+  assert_true(get_u_turbine_at(20, 20) > 0.0)
+  assert_true(get_v_turbine_at(20, 20).abs() < 1.0e-12)
+}
+
+// T174 [Unit] Turbine case keeps non-fluid wall cells at zero velocity.
+test "turbine_case_wall_cells_zero" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  assert_true(get_u_turbine_at(0, 20).abs() < 1.0e-12)
+  assert_true(get_v_turbine_at(0, 20).abs() < 1.0e-12)
+}
+
+// T175 [Unit / BVA] Turbine case accessors are safe out of range.
+test "turbine_case_accessors_out_of_range" {
+  init_turbine_case()
+  assert_true(get_u_turbine_at(-1, 20).abs() < 1.0e-12)
+  assert_true(get_v_turbine_at(20, 100).abs() < 1.0e-12)
+}
+
+// T176 [Integration] Turbine case step counter advances.
+test "turbine_case_step_counter_advances" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  run_turbine_n_steps(4)
+  assert_eq(get_turbine_step_count(), 4)
+}
+
+// T177 [System] Turbine speed norm remains finite after stepping.
+test "turbine_case_speed_norm_finite" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  run_turbine_n_steps(5)
+  let s = get_turbine_speed_norm()
+  assert_true(s >= 0.0)
+  assert_true(s < 10.0)
+}
