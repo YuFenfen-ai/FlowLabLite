@@ -70,3 +70,136 @@ pub fn get_airfoil3d_blockage_ratio() -> Double {
     0.0
   }
 }
+
+let airfoil3d_u_in : Double = 1.0
+let g_u_airfoil3d : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_v_airfoil3d : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_w_airfoil3d : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_u_airfoil3d_tmp : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_v_airfoil3d_tmp : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_w_airfoil3d_tmp : Array[Array[Array[Array[Double]]]] = [zeros3d(ny3, nx3, nz3)]
+let g_airfoil3d_steps : Array[Int] = [0]
+
+fn apply_airfoil3d_case_mask() -> Unit {
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if get_airfoil3d_mask_at(i, j, k) == 1 {
+          g_u_airfoil3d[0][i][j][k] = 0.0
+          g_v_airfoil3d[0][i][j][k] = 0.0
+          g_w_airfoil3d[0][i][j][k] = 0.0
+        }
+      }
+    }
+  }
+}
+
+pub fn init_airfoil3d_case() -> Unit {
+  g_airfoil3d_steps[0] = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        g_u_airfoil3d[0][i][j][k] = airfoil3d_u_in
+        let y = i.to_double() * dy3
+        let z = k.to_double() * dz3
+        let y_shape = (y * (len3 - y)) / (len3 * len3)
+        let z_shape = (z * (len3 - z)) / (len3 * len3)
+        g_v_airfoil3d[0][i][j][k] = 0.02 * y_shape * z_shape
+        g_w_airfoil3d[0][i][j][k] = 0.01 * z_shape * (1.0 - y / len3)
+        g_u_airfoil3d_tmp[0][i][j][k] = 0.0
+        g_v_airfoil3d_tmp[0][i][j][k] = 0.0
+        g_w_airfoil3d_tmp[0][i][j][k] = 0.0
+      }
+    }
+  }
+  apply_airfoil3d_case_mask()
+}
+
+fn airfoil3d_case_step() -> Unit {
+  copy3d(g_u_airfoil3d[0], g_u_airfoil3d_tmp[0], ny3, nx3, nz3)
+  copy3d(g_v_airfoil3d[0], g_v_airfoil3d_tmp[0], ny3, nx3, nz3)
+  copy3d(g_w_airfoil3d[0], g_w_airfoil3d_tmp[0], ny3, nx3, nz3)
+  let relax = 0.06
+  for i = 1; i < ny3 - 1; i = i + 1 {
+    for j = 1; j < nx3 - 1; j = j + 1 {
+      for k = 1; k < nz3 - 1; k = k + 1 {
+        if get_airfoil3d_mask_at(i, j, k) == 0 {
+          let u_avg = (
+            g_u_airfoil3d_tmp[0][i - 1][j][k] +
+            g_u_airfoil3d_tmp[0][i + 1][j][k] +
+            g_u_airfoil3d_tmp[0][i][j - 1][k] +
+            g_u_airfoil3d_tmp[0][i][j + 1][k] +
+            g_u_airfoil3d_tmp[0][i][j][k - 1] +
+            g_u_airfoil3d_tmp[0][i][j][k + 1]
+          ) / 6.0
+          let v_avg = (
+            g_v_airfoil3d_tmp[0][i - 1][j][k] +
+            g_v_airfoil3d_tmp[0][i + 1][j][k] +
+            g_v_airfoil3d_tmp[0][i][j - 1][k] +
+            g_v_airfoil3d_tmp[0][i][j + 1][k] +
+            g_v_airfoil3d_tmp[0][i][j][k - 1] +
+            g_v_airfoil3d_tmp[0][i][j][k + 1]
+          ) / 6.0
+          let w_avg = (
+            g_w_airfoil3d_tmp[0][i - 1][j][k] +
+            g_w_airfoil3d_tmp[0][i + 1][j][k] +
+            g_w_airfoil3d_tmp[0][i][j - 1][k] +
+            g_w_airfoil3d_tmp[0][i][j + 1][k] +
+            g_w_airfoil3d_tmp[0][i][j][k - 1] +
+            g_w_airfoil3d_tmp[0][i][j][k + 1]
+          ) / 6.0
+          let u_old = g_u_airfoil3d_tmp[0][i][j][k]
+          let v_old = g_v_airfoil3d_tmp[0][i][j][k]
+          let w_old = g_w_airfoil3d_tmp[0][i][j][k]
+          g_u_airfoil3d[0][i][j][k] = u_old + relax * (u_avg - u_old)
+          g_v_airfoil3d[0][i][j][k] = v_old + relax * (v_avg - v_old)
+          g_w_airfoil3d[0][i][j][k] = w_old + relax * (w_avg - w_old)
+        }
+      }
+    }
+  }
+  apply_airfoil3d_case_mask()
+}
+
+pub fn run_airfoil3d_n_steps(n : Int) -> Unit {
+  for _s = 0; _s < n; _s = _s + 1 {
+    airfoil3d_case_step()
+  }
+  g_airfoil3d_steps[0] = g_airfoil3d_steps[0] + n
+}
+
+pub fn get_airfoil3d_step_count() -> Int { g_airfoil3d_steps[0] }
+
+pub fn get_u_airfoil3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_u_airfoil3d[0][i][j][k]
+  } else { 0.0 }
+}
+
+pub fn get_v_airfoil3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_v_airfoil3d[0][i][j][k]
+  } else { 0.0 }
+}
+
+pub fn get_w_airfoil3d_at(i : Int, j : Int, k : Int) -> Double {
+  if i >= 0 && i < ny3 && j >= 0 && j < nx3 && k >= 0 && k < nz3 {
+    g_w_airfoil3d[0][i][j][k]
+  } else { 0.0 }
+}
+
+pub fn get_airfoil3d_disturbance_norm() -> Double {
+  let mut sum = 0.0
+  let total = nx3 * ny3 * nz3
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let du = g_u_airfoil3d[0][i][j][k] - airfoil3d_u_in
+        let v = g_v_airfoil3d[0][i][j][k]
+        let w = g_w_airfoil3d[0][i][j][k]
+        sum = sum + (du * du + v * v + w * w).sqrt()
+      }
+    }
+  }
+  if total > 0 { sum / total.to_double() } else { 0.0 }
+}

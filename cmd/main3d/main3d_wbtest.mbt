@@ -32,6 +32,11 @@
 //   T24: 3D turbine physical mask includes mid-passage and excludes walls.
 //   T25: 3D turbine grid mask maps center node into the passage.
 //   T26: 3D turbine fluid-cell count and ratio are bounded.
+//   T27: 3D airfoil case initialization sets inflow and resets counter.
+//   T28: 3D airfoil case masks solid cells to no-slip.
+//   T29: 3D airfoil case accessors are safe out of range.
+//   T30: 3D airfoil case step counter advances.
+//   T31: 3D airfoil case disturbance norm remains finite.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -257,4 +262,38 @@ test "turbine3d_fluid_count_bounded" {
   let ratio = get_turbine3d_blockage_ratio()
   assert_true(ratio > 0.0)
   assert_true(ratio < 1.0)
+}
+
+// 3D Airfoil Case State Tests (T27-T31)
+test "airfoil3d_case_init_sets_inflow" {
+  init_airfoil3d_case()
+  assert_eq(get_airfoil3d_step_count(), 0)
+  assert_true(approx3(get_u_airfoil3d_at(10, 0, 10), 1.0, 1.0e-12))
+}
+
+test "airfoil3d_case_solid_cells_no_slip" {
+  init_airfoil3d_case()
+  assert_true(approx3(get_u_airfoil3d_at(10, 10, 10), 0.0, 1.0e-12))
+  assert_true(approx3(get_v_airfoil3d_at(10, 10, 10), 0.0, 1.0e-12))
+  assert_true(approx3(get_w_airfoil3d_at(10, 10, 10), 0.0, 1.0e-12))
+}
+
+test "airfoil3d_case_accessors_out_of_range" {
+  init_airfoil3d_case()
+  assert_true(approx3(get_u_airfoil3d_at(-1, 0, 10), 0.0, 1.0e-12))
+  assert_true(approx3(get_w_airfoil3d_at(10, 0, 30), 0.0, 1.0e-12))
+}
+
+test "airfoil3d_case_step_counter_advances" {
+  init_airfoil3d_case()
+  run_airfoil3d_n_steps(3)
+  assert_eq(get_airfoil3d_step_count(), 3)
+}
+
+test "airfoil3d_case_disturbance_norm_finite" {
+  init_airfoil3d_case()
+  run_airfoil3d_n_steps(4)
+  let d = get_airfoil3d_disturbance_norm()
+  assert_true(d >= 0.0)
+  assert_true(d < 10.0)
 }
