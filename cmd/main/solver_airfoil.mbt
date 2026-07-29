@@ -194,3 +194,56 @@ pub fn get_airfoil_disturbance_norm() -> Double {
   }
   if total > 0 { sum / total.to_double() } else { 0.0 }
 }
+
+fn is_airfoil_interface_cell(i : Int, j : Int) -> Bool {
+  if i <= 0 || i >= get_ny() - 1 || j <= 0 || j >= get_nx() - 1 {
+    false
+  } else if get_airfoil_mask_at(i, j) == 1 {
+    false
+  } else {
+    get_airfoil_mask_at(i - 1, j) == 1 ||
+    get_airfoil_mask_at(i + 1, j) == 1 ||
+    get_airfoil_mask_at(i, j - 1) == 1 ||
+    get_airfoil_mask_at(i, j + 1) == 1
+  }
+}
+
+pub fn get_airfoil_interface_cell_count() -> Int {
+  let mut count = 0
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if is_airfoil_interface_cell(i, j) {
+        count = count + 1
+      }
+    }
+  }
+  count
+}
+
+pub fn get_airfoil_drag_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if is_airfoil_interface_cell(i, j) {
+        sum = sum + (airfoil_u_inf - g_u_airfoil[0][i][j]).abs()
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_airfoil_lift_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if is_airfoil_interface_cell(i, j) {
+        sum = sum + g_v_airfoil[0][i][j]
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}

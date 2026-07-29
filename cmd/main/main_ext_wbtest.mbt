@@ -2011,6 +2011,49 @@ test "airfoil_case_disturbance_norm_finite" {
 
 // ── 2D Turbine Case State Tests (T173–T177) ────────────────────────────────
 
+// ── 2D Airfoil Force Proxy Tests (T178–T182) ───────────────────────────────
+
+// T178 [Unit] Airfoil case reports a positive fluid-solid interface count.
+test "airfoil_force_proxy_interface_count" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  let n = get_airfoil_interface_cell_count()
+  assert_true(n > 0)
+  assert_true(n < get_nx() * get_ny())
+}
+
+// T179 [Unit] Airfoil drag proxy is non-negative at initialization.
+test "airfoil_force_proxy_drag_nonnegative" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  assert_true(get_airfoil_drag_proxy() >= 0.0)
+}
+
+// T180 [Regression] Symmetric zero-v airfoil state has near-zero lift proxy.
+test "airfoil_force_proxy_lift_symmetric_zero" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  assert_true(get_airfoil_lift_proxy().abs() < 1.0e-12)
+}
+
+// T181 [System] Airfoil force proxies remain finite after stepping.
+test "airfoil_force_proxy_finite_after_steps" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  run_airfoil_n_steps(5)
+  assert_true(get_airfoil_drag_proxy() < 10.0)
+  assert_true(get_airfoil_lift_proxy().abs() < 10.0)
+}
+
+// T182 [BVA] Airfoil force proxies are safe on a small runtime grid.
+test "airfoil_force_proxy_small_grid_safe" {
+  set_grid_size(5, 5)
+  init_airfoil_case()
+  assert_true(get_airfoil_interface_cell_count() >= 0)
+  assert_true(get_airfoil_drag_proxy() >= 0.0)
+  set_grid_size(41, 41)
+}
+
 // T173 [Unit] Turbine case initialization resets state and counter.
 test "turbine_case_init_resets_state" {
   set_grid_size(41, 41)
