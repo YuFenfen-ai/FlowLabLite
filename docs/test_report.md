@@ -5,7 +5,7 @@
 **分支/提交**: main / f6084ac  
 **测试命令**: `moon test --target wasm`（Wasmtime 运行时）  
 **报告日期**: 2026-04-20  
-**执行结果**: **203 / 203 通过，0 失败** ✅
+**执行结果**: **208 / 208 通过，0 失败** ✅
 
 ---
 
@@ -26,8 +26,8 @@
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | 四大求解器基础功能 + 预条件器 |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T177 | 119 | 单元、集成、系统、回归、I/O、高级特性、2D 翼型/水轮机案例 |
-| `cmd/main3d/main3d_wbtest.mbt` | 26 basic | 26 | 3D Chorin/PCG/SIMPLE 基础验证 + diagnostics + airfoil/turbine geometry |
-| **合计** | T1–T177 + 3D | **203** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 31 basic | 31 | 3D Chorin/PCG/SIMPLE 基础验证 + diagnostics + airfoil/turbine geometry/case state |
+| **合计** | T1–T177 + 3D | **208** | — |
 
 ---
 
@@ -339,6 +339,13 @@
 - T25: grid mask center-node mapping
 - T26: bounded fluid-cell count and ratio
 
+### 3D airfoil case state (T27-T31)
+- T27: independent case initialization and inflow state
+- T28: solid cells remain no-slip
+- T29: safe out-of-range accessors
+- T30: step counter advancement
+- T31: finite disturbance norm
+
 **验证成果**: 三维求解器扩展保持二维核心算法的正确性。
 
 ---
@@ -387,13 +394,13 @@ CG 直接求解 SPD 系统，快速精确。
 ```bash
 $ moon test --target wasm
 [...compiling...]
-Total tests: 203
-  passed: 203
+Total tests: 208
+  passed: 208
   failed: 0
 Execution time: ~15s (Wasmtime)
 ```
 
-**所有 203 个测试通过，0 失败。** ✅
+**所有 208 个测试通过，0 失败。** ✅
 
 ---
 
@@ -403,14 +410,14 @@ Execution time: ~15s (Wasmtime)
 |---|---|---|
 | `cmd/main/main_wbtest.mbt` | 951 | T1–T58 基础测试 |
 | `cmd/main/main_ext_wbtest.mbt` | 2051 | T59–T177 扩展测试 |
-| `cmd/main3d/main3d_wbtest.mbt` | 260 | 3D 求解器测试 |
-| **合计** | **3262** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 267 | 3D 求解器测试 |
+| **合计** | **3269** | — |
 
 ---
 
 ## 结论
 
-FlowLabLite 项目已通过完整的 **203 个测试**验证，覆盖：
+FlowLabLite 项目已通过完整的 **208 个测试**验证，覆盖：
 - ✅ 四大 2D 求解器（Chorin, SIMPLE, Chorin-PCG, MAC）
 - ✅ 六个扩展求解器（RK3-3D, FVM, Scalar, Boussinesq, Channel, ...）
 - ✅ 三种预条件器（DILU, DIC, GAMG）
@@ -424,4 +431,4 @@ FlowLabLite 项目已通过完整的 **203 个测试**验证，覆盖：
 ---
 
 *本报告记录了 FlowLabLite 交付前的完整验证过程。*  
-*所有 203 个测试已在生产环境中验证通过。*
+*所有 208 个测试已在生产环境中验证通过。*
