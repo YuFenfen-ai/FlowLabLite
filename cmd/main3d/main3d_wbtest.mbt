@@ -37,6 +37,11 @@
 //   T29: 3D airfoil case accessors are safe out of range.
 //   T30: 3D airfoil case step counter advances.
 //   T31: 3D airfoil case disturbance norm remains finite.
+//   T32: 3D turbine case initialization sets passage inflow and resets counter.
+//   T33: 3D turbine case masks non-fluid cells to no-slip.
+//   T34: 3D turbine case accessors are safe out of range.
+//   T35: 3D turbine case step counter advances.
+//   T36: 3D turbine case speed norm remains finite.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -296,4 +301,38 @@ test "airfoil3d_case_disturbance_norm_finite" {
   let d = get_airfoil3d_disturbance_norm()
   assert_true(d >= 0.0)
   assert_true(d < 10.0)
+}
+
+// 3D Turbine Case State Tests (T32-T36)
+test "turbine3d_case_init_sets_inflow" {
+  init_turbine3d_case()
+  assert_eq(get_turbine3d_step_count(), 0)
+  assert_true(approx3(get_u_turbine3d_at(10, 10, 10), 1.0, 1.0e-12))
+}
+
+test "turbine3d_case_nonfluid_cells_no_slip" {
+  init_turbine3d_case()
+  assert_true(approx3(get_u_turbine3d_at(0, 10, 10), 0.0, 1.0e-12))
+  assert_true(approx3(get_v_turbine3d_at(0, 10, 10), 0.0, 1.0e-12))
+  assert_true(approx3(get_w_turbine3d_at(0, 10, 10), 0.0, 1.0e-12))
+}
+
+test "turbine3d_case_accessors_out_of_range" {
+  init_turbine3d_case()
+  assert_true(approx3(get_u_turbine3d_at(-1, 10, 10), 0.0, 1.0e-12))
+  assert_true(approx3(get_w_turbine3d_at(10, 10, 30), 0.0, 1.0e-12))
+}
+
+test "turbine3d_case_step_counter_advances" {
+  init_turbine3d_case()
+  run_turbine3d_n_steps(3)
+  assert_eq(get_turbine3d_step_count(), 3)
+}
+
+test "turbine3d_case_speed_norm_finite" {
+  init_turbine3d_case()
+  run_turbine3d_n_steps(4)
+  let s = get_turbine3d_speed_norm()
+  assert_true(s >= 0.0)
+  assert_true(s < 10.0)
 }

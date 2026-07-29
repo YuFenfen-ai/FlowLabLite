@@ -67,7 +67,14 @@
         "get_turbine3d_fluid_at",
         "get_turbine3d_mask_at",
         "get_turbine3d_fluid_cell_count",
-        "get_turbine3d_blockage_ratio"
+        "get_turbine3d_blockage_ratio",
+        "init_turbine3d_case",
+        "run_turbine3d_n_steps",
+        "get_turbine3d_step_count",
+        "get_u_turbine3d_at",
+        "get_v_turbine3d_at",
+        "get_w_turbine3d_at",
+        "get_turbine3d_speed_norm"
       ],
       "export-memory-name": "memory"
     },
@@ -137,7 +144,14 @@
         "get_turbine3d_fluid_at",
         "get_turbine3d_mask_at",
         "get_turbine3d_fluid_cell_count",
-        "get_turbine3d_blockage_ratio"
+        "get_turbine3d_blockage_ratio",
+        "init_turbine3d_case",
+        "run_turbine3d_n_steps",
+        "get_turbine3d_step_count",
+        "get_u_turbine3d_at",
+        "get_v_turbine3d_at",
+        "get_w_turbine3d_at",
+        "get_turbine3d_speed_norm"
       ],
       "export-memory-name": "memory"
     }
