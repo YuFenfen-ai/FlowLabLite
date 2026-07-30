@@ -155,7 +155,10 @@
         "get_turbine_step_count",
         "get_u_turbine_at",
         "get_v_turbine_at",
-        "get_turbine_speed_norm"
+        "get_turbine_speed_norm",
+        "get_turbine_flow_rate_proxy",
+        "get_turbine_crossflow_proxy",
+        "get_turbine_velocity_deficit_proxy"
       ],
       "export-memory-name": "memory"
     },

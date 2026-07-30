@@ -2095,3 +2095,46 @@ test "turbine_case_speed_norm_finite" {
   assert_true(s >= 0.0)
   assert_true(s < 10.0)
 }
+
+// ── 2D Turbine Flow Proxy Tests (T183–T187) ────────────────────────────────
+
+// T183 [Unit] Turbine flow-rate proxy is positive at initialization.
+test "turbine_flow_proxy_positive_init" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  assert_true(get_turbine_flow_rate_proxy() > 0.0)
+}
+
+// T184 [Regression] Initial turbine crossflow proxy is zero.
+test "turbine_crossflow_proxy_zero_init" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  assert_true(get_turbine_crossflow_proxy().abs() < 1.0e-12)
+}
+
+// T185 [System] Turbine flow proxies remain finite after stepping.
+test "turbine_flow_proxy_finite_after_steps" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  run_turbine_n_steps(5)
+  assert_true(get_turbine_flow_rate_proxy() >= 0.0)
+  assert_true(get_turbine_flow_rate_proxy() < 10.0)
+  assert_true(get_turbine_velocity_deficit_proxy() >= 0.0)
+  assert_true(get_turbine_velocity_deficit_proxy() < 10.0)
+}
+
+// T186 [Unit] Turbine velocity deficit is non-negative.
+test "turbine_velocity_deficit_nonnegative" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  assert_true(get_turbine_velocity_deficit_proxy() >= 0.0)
+}
+
+// T187 [BVA] Turbine flow proxies are safe on a small runtime grid.
+test "turbine_flow_proxy_small_grid_safe" {
+  set_grid_size(5, 5)
+  init_turbine_case()
+  assert_true(get_turbine_flow_rate_proxy() >= 0.0)
+  assert_true(get_turbine_crossflow_proxy().abs() < 10.0)
+  set_grid_size(41, 41)
+}

@@ -149,3 +149,45 @@ pub fn get_turbine_speed_norm() -> Double {
   }
   if total > 0 { sum / total.to_double() } else { 0.0 }
 }
+
+pub fn get_turbine_flow_rate_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if get_turbine_mask_at(i, j) == 1 {
+        sum = sum + g_u_turbine[0][i][j]
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_turbine_crossflow_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if get_turbine_mask_at(i, j) == 1 {
+        sum = sum + g_v_turbine[0][i][j]
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_turbine_velocity_deficit_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < get_ny(); i = i + 1 {
+    for j = 0; j < get_nx(); j = j + 1 {
+      if get_turbine_mask_at(i, j) == 1 {
+        sum = sum + (turbine_u_in - g_u_turbine[0][i][j]).abs()
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
