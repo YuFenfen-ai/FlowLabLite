@@ -212,14 +212,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**218 tests, passed: 218, failed: 0**
+**当前状态**：**223 tests, passed: 223, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T182 | 124 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T187 | 129 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
 | `cmd/main3d/main3d_wbtest.mbt` | 36 basic | 36 | 3D: Chorin GS, PCG, SIMPLE, diagnostics, airfoil/turbine geometry/case state |
-| **合计** | T1–T182 + 3D | **218** | — |
+| **合计** | T1–T187 + 3D | **223** | — |
 
 ### 测试分组详情
 
@@ -258,6 +258,7 @@ struct SolverExport {
 | 2D 翼型案例状态 | T168–T172 | 独立状态初始化、安全访问、步数推进、扰动范数 |
 | 2D 水轮机案例状态 | T173–T177 | 独立状态初始化、壁面置零、步数推进、速度范数 |
 | 2D 翼型力代理诊断 | T178–T182 | interface cell 计数、drag/lift proxy、小网格安全性 |
+| 2D 水轮机流量代理诊断 | T183–T187 | flow/crossflow/velocity-deficit proxy、小网格安全性 |
 | 3D 翼型案例状态 | 3D T27–T31 | 独立状态初始化、固体 no-slip、安全访问、步数推进、扰动范数 |
 | 3D 水轮机案例状态 | 3D T32–T36 | 独立状态初始化、非流体 no-slip、安全访问、步数推进、速度范数 |
 
