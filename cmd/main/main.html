@@ -394,6 +394,8 @@
         <button class="btn"        id="btnSolSimple" onclick="app.setSolver('simple')">SIMPLE</button>
         <button class="btn"        id="btnSolPcg"    onclick="app.setSolver('pcg')">PCG</button>
         <button class="btn"        id="btnSolMac"    onclick="app.setSolver('mac')">MAC</button>
+        <button class="btn"        id="btnSolAirfoil" onclick="app.setSolver('airfoilCase')">Airfoil</button>
+        <button class="btn"        id="btnSolTurbine" onclick="app.setSolver('turbineCase')">Turbine</button>
     </div>
 
     <div class="tsep"></div>
@@ -586,6 +588,10 @@
                 <div class="prow" id="rowPcgIters" style="display:none">
                     <span class="pk">PCG iters</span>
                     <span class="pv" id="valuePcgIters">—</span>
+                </div>
+                <div class="prow" id="rowExtraMetric" style="display:none">
+                    <span class="pk" id="labelExtraMetric">Metric</span>
+                    <span class="pv warn" id="valueExtraMetric">—</span>
                 </div>
             </div>
         </div>
@@ -797,6 +803,56 @@ const SOLVER_META = {
         cv: ()         => null,
         cp: ()         => null,
     },
+    airfoilCase: {
+        label: '2D Airfoil',
+        algo:  'Immersed NACA 0012 disturbance case',
+        init:    w => w.init_airfoil_case(),
+        runN:    (w, n) => w.run_airfoil_n_steps(n),
+        steps:   w => w.get_airfoil_step_count(),
+        divNorm: w => w.get_airfoil_disturbance_norm(),
+        extraLabel: 'drag proxy',
+        extra:   w => w.get_airfoil_drag_proxy ? w.get_airfoil_drag_proxy() : null,
+        nx:      w => w.get_nx(),
+        ny:      w => w.get_ny(),
+        totalN:  () => 100,
+        u:    (w,i,j) => w.get_u_airfoil_at(i,j),
+        v:    (w,i,j) => w.get_v_airfoil_at(i,j),
+        p:    ()      => 0.0,
+        mag:  ()      => null,
+        maxU: ()      => null,
+        maxV: ()      => null,
+        maxP: ()      => null,
+        minP: ()      => null,
+        maxMag: ()    => null,
+        cu: ()        => null,
+        cv: ()        => null,
+        cp: ()        => null,
+    },
+    turbineCase: {
+        label: '2D Turbine',
+        algo:  'Masked water-turbine passage disturbance case',
+        init:    w => w.init_turbine_case(),
+        runN:    (w, n) => w.run_turbine_n_steps(n),
+        steps:   w => w.get_turbine_step_count(),
+        divNorm: w => w.get_turbine_velocity_deficit_proxy(),
+        extraLabel: 'flow proxy',
+        extra:   w => w.get_turbine_flow_rate_proxy ? w.get_turbine_flow_rate_proxy() : null,
+        nx:      w => w.get_nx(),
+        ny:      w => w.get_ny(),
+        totalN:  () => 100,
+        u:    (w,i,j) => w.get_u_turbine_at(i,j),
+        v:    (w,i,j) => w.get_v_turbine_at(i,j),
+        p:    ()      => 0.0,
+        mag:  ()      => null,
+        maxU: ()      => null,
+        maxV: ()      => null,
+        maxP: ()      => null,
+        minP: ()      => null,
+        maxMag: ()    => null,
+        cu: ()        => null,
+        cv: ()        => null,
+        cp: ()        => null,
+    },
 };
 
 /* ── Main visualizer class ─────────────────────────────────────────────────── */
@@ -889,8 +945,8 @@ class FluidSimulationVisualizer {
     }
 
     _updateSolverUI() {
-        const keys = ['chorin','simple','pcg','mac'];
-        const btnIds = ['btnSolChorin','btnSolSimple','btnSolPcg','btnSolMac'];
+        const keys = ['chorin','simple','pcg','mac','airfoilCase','turbineCase'];
+        const btnIds = ['btnSolChorin','btnSolSimple','btnSolPcg','btnSolMac','btnSolAirfoil','btnSolTurbine'];
         keys.forEach((k, i) => {
             document.getElementById(btnIds[i]).classList.toggle('active', k === this.activeSolver);
         });
@@ -902,9 +958,12 @@ class FluidSimulationVisualizer {
         // Extra metric rows in panel
         const hasResid = m.extraLabel && m.extraLabel.includes('residual');
         const hasPcg   = m.extraLabel && m.extraLabel.includes('PCG');
+        const hasGenericExtra = m.extraLabel && !hasResid && !hasPcg;
         document.getElementById('rowResidual').style.display  = hasResid ? '' : 'none';
         document.getElementById('rowPcgIters').style.display  = hasPcg   ? '' : 'none';
+        document.getElementById('rowExtraMetric').style.display = hasGenericExtra ? '' : 'none';
         if (hasResid) document.getElementById('labelResidual').textContent = m.extraLabel;
+        if (hasGenericExtra) document.getElementById('labelExtraMetric').textContent = m.extraLabel;
 
         // Chart legend
         const hasExtra = !!m.extraLabel;
@@ -1026,7 +1085,7 @@ class FluidSimulationVisualizer {
         this._updateProgressBar();
         ['stepsDone','divNorm','maxU','maxV','maxP','minP',
          'centerU','centerV','centerP','centerMag',
-         'valueResidual','valuePcgIters','velMin','velMax','presMin','presMax']
+         'valueResidual','valuePcgIters','valueExtraMetric','velMin','velMax','presMin','presMax']
             .forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '—'; });
         document.getElementById('velMin').textContent  = '0.0000';
         ['stU','stV','stDiv','stSteps'].forEach(id => { document.getElementById(id).textContent = '—'; });
@@ -1135,6 +1194,10 @@ class FluidSimulationVisualizer {
         if (m.extraLabel && m.extraLabel.includes('PCG')) {
             document.getElementById('valuePcgIters').textContent =
                 extra !== null ? extra : '—';
+        }
+        if (m.extraLabel && !m.extraLabel.includes('residual') && !m.extraLabel.includes('PCG')) {
+            document.getElementById('valueExtraMetric').textContent =
+                extra !== null ? Number(extra).toExponential(3) : '—';
         }
 
         document.getElementById('stDiv').textContent = divNorm !== null
