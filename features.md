@@ -165,6 +165,8 @@ struct SolverExport {
 
 **技术约束**：Chrome 115+（wasm-gc stringref 0x77）；必须 HTTP 服务（不能 file://）。
 
+**2D 案例前端更新**：`main.html` 已在求解器工具栏暴露 Airfoil 和 Turbine 案例按钮。两个入口复用现有 WASM 可视化流程，并通过通用附加指标行显示案例诊断：Airfoil 使用扰动范数 + drag proxy，Turbine 使用速度亏损 proxy + flow proxy。
+
 ### 3.2 local_viewer.html（离线 JSON 结果查看）
 
 **功能**：
