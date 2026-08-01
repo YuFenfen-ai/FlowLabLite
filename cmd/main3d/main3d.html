@@ -113,6 +113,8 @@
     <select id="solverSel">
       <option value="gs">Chorin-GS (20 sweeps)</option>
       <option value="pcg">Chorin-PCG (Jacobi-CG)</option>
+      <option value="airfoil3dCase">Airfoil case</option>
+      <option value="turbine3dCase">Turbine case</option>
       <option value="simple">SIMPLE (α_p=0.3, PCG)</option>
     </select>
   </label>
@@ -278,6 +280,30 @@ const SOLVERS = {
     getP:     (w,i,j,k) => w.get_p3d_simple_at(i,j,k),
     extraStat: w => `PCG iters: ${w.get_3d_simple_last_iters()} · α_p=0.3`,
   },
+  airfoil3dCase: {
+    init:     w => w.init_airfoil3d_case(),
+    runN:     (w,n) => w.run_airfoil3d_n_steps(n),
+    steps:    w => w.get_airfoil3d_step_count(),
+    maxSpd:   w => maxSpeed3d(w, SOLVERS.airfoil3dCase),
+    divNorm:  w => w.get_airfoil3d_disturbance_norm(),
+    getU:     (w,i,j,k) => w.get_u_airfoil3d_at(i,j,k),
+    getV:     (w,i,j,k) => w.get_v_airfoil3d_at(i,j,k),
+    getW:     (w,i,j,k) => w.get_w_airfoil3d_at(i,j,k),
+    getP:     () => 0.0,
+    extraStat: w => `drag proxy: ${w.get_airfoil3d_disturbance_norm().toExponential(2)}`,
+  },
+  turbine3dCase: {
+    init:     w => w.init_turbine3d_case(),
+    runN:     (w,n) => w.run_turbine3d_n_steps(n),
+    steps:    w => w.get_turbine3d_step_count(),
+    maxSpd:   w => maxSpeed3d(w, SOLVERS.turbine3dCase),
+    divNorm:  w => w.get_turbine3d_speed_norm(),
+    getU:     (w,i,j,k) => w.get_u_turbine3d_at(i,j,k),
+    getV:     (w,i,j,k) => w.get_v_turbine3d_at(i,j,k),
+    getW:     (w,i,j,k) => w.get_w_turbine3d_at(i,j,k),
+    getP:     () => 0.0,
+    extraStat: w => `speed norm: ${w.get_turbine3d_speed_norm().toExponential(2)}`,
+  },
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -295,6 +321,23 @@ function fieldVal(w, solver, field, i, j, k) {
     case 'w': return s.getW(w,i,j,k);
     default:  return s.getP(w,i,j,k);
   }
+}
+
+function maxSpeed3d(w, solverMeta) {
+  const nx = w.get_3d_nx(), ny = w.get_3d_ny(), nz = w.get_3d_nz();
+  let maxVal = 0.0;
+  for (let i = 0; i < ny; i++) {
+    for (let j = 0; j < nx; j++) {
+      for (let k = 0; k < nz; k++) {
+        const u = solverMeta.getU(w, i, j, k);
+        const v = solverMeta.getV(w, i, j, k);
+        const ww = solverMeta.getW(w, i, j, k);
+        const spd = Math.sqrt(u*u + v*v + ww*ww);
+        if (spd > maxVal) maxVal = spd;
+      }
+    }
+  }
+  return maxVal;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
