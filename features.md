@@ -167,6 +167,8 @@ struct SolverExport {
 
 **2D 案例前端更新**：`main.html` 已在求解器工具栏暴露 Airfoil 和 Turbine 案例按钮。两个入口复用现有 WASM 可视化流程，并通过通用附加指标行显示案例诊断：Airfoil 使用扰动范数 + drag proxy，Turbine 使用速度亏损 proxy + flow proxy。
 
+**3D 案例前端更新**：`main3d/main3d.html` 已在 3D 求解器下拉框暴露 Airfoil case 和 Turbine case，复用三切片渲染、矢量箭头和状态栏统计。Airfoil case 使用 3D 扰动范数，Turbine case 使用 3D 速度范数作为可视化诊断。
+
 ### 3.2 local_viewer.html（离线 JSON 结果查看）
 
 **功能**：
