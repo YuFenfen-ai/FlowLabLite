@@ -203,3 +203,80 @@ pub fn get_airfoil3d_disturbance_norm() -> Double {
   }
   if total > 0 { sum / total.to_double() } else { 0.0 }
 }
+
+fn is_airfoil3d_interface_cell(i : Int, j : Int, k : Int) -> Bool {
+  if i <= 0 || i >= ny3 - 1 || j <= 0 || j >= nx3 - 1 || k <= 0 || k >= nz3 - 1 {
+    false
+  } else if get_airfoil3d_mask_at(i, j, k) == 1 {
+    false
+  } else {
+    get_airfoil3d_mask_at(i - 1, j, k) == 1 ||
+    get_airfoil3d_mask_at(i + 1, j, k) == 1 ||
+    get_airfoil3d_mask_at(i, j - 1, k) == 1 ||
+    get_airfoil3d_mask_at(i, j + 1, k) == 1 ||
+    get_airfoil3d_mask_at(i, j, k - 1) == 1 ||
+    get_airfoil3d_mask_at(i, j, k + 1) == 1
+  }
+}
+
+pub fn get_airfoil3d_interface_cell_count() -> Int {
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if is_airfoil3d_interface_cell(i, j, k) {
+          count = count + 1
+        }
+      }
+    }
+  }
+  count
+}
+
+pub fn get_airfoil3d_drag_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if is_airfoil3d_interface_cell(i, j, k) {
+          sum = sum + (airfoil3d_u_in - g_u_airfoil3d[0][i][j][k]).abs()
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_airfoil3d_lift_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if is_airfoil3d_interface_cell(i, j, k) {
+          sum = sum + g_v_airfoil3d[0][i][j][k]
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_airfoil3d_spanwise_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if is_airfoil3d_interface_cell(i, j, k) {
+          sum = sum + g_w_airfoil3d[0][i][j][k]
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}

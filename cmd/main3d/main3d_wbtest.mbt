@@ -303,6 +303,38 @@ test "airfoil3d_case_disturbance_norm_finite" {
   assert_true(d < 10.0)
 }
 
+// 3D Airfoil Force Proxy Tests (T37-T41)
+test "airfoil3d_force_proxy_interface_count" {
+  init_airfoil3d_case()
+  let n = get_airfoil3d_interface_cell_count()
+  assert_true(n > 0)
+  assert_true(n < get_3d_nx() * get_3d_ny() * get_3d_nz())
+}
+
+test "airfoil3d_force_proxy_drag_nonnegative" {
+  init_airfoil3d_case()
+  assert_true(get_airfoil3d_drag_proxy() >= 0.0)
+}
+
+test "airfoil3d_force_proxy_lift_finite" {
+  init_airfoil3d_case()
+  let lift = get_airfoil3d_lift_proxy()
+  assert_true(lift.abs() < 10.0)
+}
+
+test "airfoil3d_force_proxy_finite_after_steps" {
+  init_airfoil3d_case()
+  run_airfoil3d_n_steps(4)
+  assert_true(get_airfoil3d_drag_proxy() >= 0.0)
+  assert_true(get_airfoil3d_drag_proxy() < 10.0)
+  assert_true(get_airfoil3d_lift_proxy().abs() < 10.0)
+}
+
+test "airfoil3d_force_proxy_spanwise_finite" {
+  init_airfoil3d_case()
+  assert_true(get_airfoil3d_spanwise_proxy().abs() < 10.0)
+}
+
 // 3D Turbine Case State Tests (T32-T36)
 test "turbine3d_case_init_sets_inflow" {
   init_turbine3d_case()
