@@ -42,6 +42,9 @@
 //   T34: 3D turbine case accessors are safe out of range.
 //   T35: 3D turbine case step counter advances.
 //   T36: 3D turbine case speed norm remains finite.
+//   T37-T41: 3D airfoil force proxy diagnostics remain bounded.
+//   T42-T46: 3D turbine flow proxy diagnostics remain bounded.
+//   T47-T48: 3D Chorin vorticity and lid-shear diagnostics remain bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -198,6 +201,23 @@ test "simple_3d_diagnostics_after_3_iters" {
   assert_true(get_3d_simple_center_speed() >= 0.0)
   assert_true(get_3d_simple_center_speed() <= get_3d_simple_max_speed() + 1.0e-12)
   assert_true(get_3d_simple_kinetic_energy() > 0.0)
+}
+
+// 3D Chorin Vorticity Diagnostics Tests (T47-T48)
+test "chorin_3d_center_vorticity_proxy_finite" {
+  init_3d()
+  run_3d_n_steps(3)
+  let omega = get_3d_center_vorticity_proxy()
+  assert_true(omega >= 0.0)
+  assert_true(omega < 1.0e6)
+}
+
+test "chorin_3d_lid_shear_proxy_finite" {
+  init_3d()
+  run_3d_n_steps(3)
+  let shear = get_3d_lid_shear_proxy()
+  assert_true(shear >= 0.0)
+  assert_true(shear < 1.0e6)
 }
 
 // ── 3D Airfoil Geometry Tests ──────────────────────────────────────────────

@@ -170,6 +170,36 @@ fn kinetic_energy_3d(
   sum * dx3 * dy3 * dz3
 }
 
+fn center_vorticity_proxy_3d(
+  u : Array[Array[Array[Double]]],
+  v : Array[Array[Array[Double]]],
+  w : Array[Array[Array[Double]]],
+) -> Double {
+  let i = ny3 / 2
+  let j = nx3 / 2
+  let k = nz3 / 2
+  let dw_dy = (w[i + 1][j][k] - w[i - 1][j][k]) / (2.0 * dy3)
+  let dv_dz = (v[i][j][k + 1] - v[i][j][k - 1]) / (2.0 * dz3)
+  let du_dz = (u[i][j][k + 1] - u[i][j][k - 1]) / (2.0 * dz3)
+  let dw_dx = (w[i][j + 1][k] - w[i][j - 1][k]) / (2.0 * dx3)
+  let dv_dx = (v[i][j + 1][k] - v[i][j - 1][k]) / (2.0 * dx3)
+  let du_dy = (u[i + 1][j][k] - u[i - 1][j][k]) / (2.0 * dy3)
+  let omega_x = dw_dy - dv_dz
+  let omega_y = du_dz - dw_dx
+  let omega_z = dv_dx - du_dy
+  (omega_x * omega_x + omega_y * omega_y + omega_z * omega_z).sqrt()
+}
+
+fn lid_shear_proxy_3d(u : Array[Array[Array[Double]]]) -> Double {
+  let mut sum = 0.0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      sum = sum + ((u[i][j][nz3 - 1] - u[i][j][nz3 - 2]) / dz3).abs()
+    }
+  }
+  sum / (ny3 * nx3).to_double()
+}
+
 pub fn get_3d_center_speed() -> Double {
   speed_at_3d(g_u3[0], g_v3[0], g_w3[0], ny3 / 2, nx3 / 2, nz3 / 2)
 }
@@ -180,6 +210,14 @@ pub fn get_3d_lid_mean_u() -> Double {
 
 pub fn get_3d_kinetic_energy() -> Double {
   kinetic_energy_3d(g_u3[0], g_v3[0], g_w3[0])
+}
+
+pub fn get_3d_center_vorticity_proxy() -> Double {
+  center_vorticity_proxy_3d(g_u3[0], g_v3[0], g_w3[0])
+}
+
+pub fn get_3d_lid_shear_proxy() -> Double {
+  lid_shear_proxy_3d(g_u3[0])
 }
 
 pub fn get_3d_divergence_norm() -> Double {
