@@ -217,14 +217,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**235 tests, passed: 235, failed: 0**
+**当前状态**：**237 tests, passed: 237, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T187 | 129 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
-| `cmd/main3d/main3d_wbtest.mbt` | 48 basic | 48 | 3D: Chorin GS, PCG, SIMPLE, vorticity/shear diagnostics, airfoil/turbine geometry/case/force/flow proxy state |
-| **合计** | T1–T187 + 3D | **235** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 50 basic | 50 | 3D: Chorin GS, PCG, SIMPLE, vorticity/shear diagnostics, airfoil/turbine geometry/case/force/flow proxy state |
+| **合计** | T1–T187 + 3D | **237** | — |
 
 ### 测试分组详情
 
@@ -269,6 +269,7 @@ struct SolverExport {
 | 3D 翼型力代理诊断 | 3D T37–T41 | interface cell 计数、drag/lift/spanwise proxy、步进后有限性 |
 | 3D 水轮机流量代理诊断 | 3D T42–T46 | flow/cross/span/velocity-deficit proxy、步进后有界性 |
 | 3D 顶盖涡量/剪切诊断 | 3D T47–T48 | center vorticity proxy、lid shear proxy、有界性 |
+| 3D PCG 顶盖涡量/剪切诊断 | 3D T49–T50 | PCG center vorticity proxy、PCG lid shear proxy、有界性 |
 
 ---
 
