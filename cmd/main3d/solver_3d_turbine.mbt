@@ -207,3 +207,67 @@ pub fn get_turbine3d_speed_norm() -> Double {
   }
   if total > 0 { sum / total.to_double() } else { 0.0 }
 }
+
+pub fn get_turbine3d_flow_rate_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if get_turbine3d_mask_at(i, j, k) == 1 {
+          sum = sum + g_u_turbine3d[0][i][j][k]
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_turbine3d_crossflow_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if get_turbine3d_mask_at(i, j, k) == 1 {
+          sum = sum + g_v_turbine3d[0][i][j][k]
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_turbine3d_spanwise_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if get_turbine3d_mask_at(i, j, k) == 1 {
+          sum = sum + g_w_turbine3d[0][i][j][k]
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
+
+pub fn get_turbine3d_velocity_deficit_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        if get_turbine3d_mask_at(i, j, k) == 1 {
+          sum = sum + (turbine3d_u_in - g_u_turbine3d[0][i][j][k]).abs()
+          count = count + 1
+        }
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}

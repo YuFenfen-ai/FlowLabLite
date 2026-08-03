@@ -78,7 +78,11 @@
         "get_u_turbine3d_at",
         "get_v_turbine3d_at",
         "get_w_turbine3d_at",
-        "get_turbine3d_speed_norm"
+        "get_turbine3d_speed_norm",
+        "get_turbine3d_flow_rate_proxy",
+        "get_turbine3d_crossflow_proxy",
+        "get_turbine3d_spanwise_proxy",
+        "get_turbine3d_velocity_deficit_proxy"
       ],
       "export-memory-name": "memory"
     },
@@ -159,7 +163,11 @@
         "get_u_turbine3d_at",
         "get_v_turbine3d_at",
         "get_w_turbine3d_at",
-        "get_turbine3d_speed_norm"
+        "get_turbine3d_speed_norm",
+        "get_turbine3d_flow_rate_proxy",
+        "get_turbine3d_crossflow_proxy",
+        "get_turbine3d_spanwise_proxy",
+        "get_turbine3d_velocity_deficit_proxy"
       ],
       "export-memory-name": "memory"
     }

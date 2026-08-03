@@ -368,3 +368,33 @@ test "turbine3d_case_speed_norm_finite" {
   assert_true(s >= 0.0)
   assert_true(s < 10.0)
 }
+
+// 3D Turbine Flow Proxy Tests (T42-T46)
+test "turbine3d_flow_proxy_positive_init" {
+  init_turbine3d_case()
+  assert_true(get_turbine3d_flow_rate_proxy() > 0.0)
+}
+
+test "turbine3d_crossflow_proxy_finite_init" {
+  init_turbine3d_case()
+  assert_true(get_turbine3d_crossflow_proxy().abs() < 10.0)
+}
+
+test "turbine3d_flow_proxy_finite_after_steps" {
+  init_turbine3d_case()
+  run_turbine3d_n_steps(4)
+  assert_true(get_turbine3d_flow_rate_proxy() >= 0.0)
+  assert_true(get_turbine3d_flow_rate_proxy() < 10.0)
+  assert_true(get_turbine3d_velocity_deficit_proxy() >= 0.0)
+  assert_true(get_turbine3d_velocity_deficit_proxy() < 10.0)
+}
+
+test "turbine3d_velocity_deficit_nonnegative" {
+  init_turbine3d_case()
+  assert_true(get_turbine3d_velocity_deficit_proxy() >= 0.0)
+}
+
+test "turbine3d_spanwise_proxy_finite" {
+  init_turbine3d_case()
+  assert_true(get_turbine3d_spanwise_proxy().abs() < 10.0)
+}
