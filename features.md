@@ -168,6 +168,7 @@ struct SolverExport {
 **2D 案例前端更新**：`main.html` 已在求解器工具栏暴露 Airfoil 和 Turbine 案例按钮。两个入口复用现有 WASM 可视化流程，并通过通用附加指标行显示案例诊断：Airfoil 使用扰动范数 + drag proxy，Turbine 使用速度亏损 proxy + flow proxy。
 
 **3D 案例前端更新**：`main3d/main3d.html` 已在 3D 求解器下拉框暴露 Airfoil case 和 Turbine case，复用三切片渲染、矢量箭头和状态栏统计。Airfoil case 显示 drag/lift/spanwise proxy，Turbine case 显示 flow/cross/span/deficit proxy。
+**3D 顶盖驱动前端诊断**：`main3d/main3d.html` 的 GS Chorin 状态行显示中心涡量代理与顶盖剪切代理，便于观察三维顶盖驱动流的旋涡强度和近壁速度梯度。
 
 ### 3.2 local_viewer.html（离线 JSON 结果查看）
 
@@ -216,14 +217,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**233 tests, passed: 233, failed: 0**
+**当前状态**：**235 tests, passed: 235, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T187 | 129 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
-| `cmd/main3d/main3d_wbtest.mbt` | 46 basic | 46 | 3D: Chorin GS, PCG, SIMPLE, diagnostics, airfoil/turbine geometry/case/force/flow proxy state |
-| **合计** | T1–T187 + 3D | **233** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 48 basic | 48 | 3D: Chorin GS, PCG, SIMPLE, vorticity/shear diagnostics, airfoil/turbine geometry/case/force/flow proxy state |
+| **合计** | T1–T187 + 3D | **235** | — |
 
 ### 测试分组详情
 
@@ -267,6 +268,7 @@ struct SolverExport {
 | 3D 水轮机案例状态 | 3D T32–T36 | 独立状态初始化、非流体 no-slip、安全访问、步数推进、速度范数 |
 | 3D 翼型力代理诊断 | 3D T37–T41 | interface cell 计数、drag/lift/spanwise proxy、步进后有限性 |
 | 3D 水轮机流量代理诊断 | 3D T42–T46 | flow/cross/span/velocity-deficit proxy、步进后有界性 |
+| 3D 顶盖涡量/剪切诊断 | 3D T47–T48 | center vorticity proxy、lid shear proxy、有界性 |
 
 ---
 
