@@ -46,6 +46,7 @@
 //   T42-T46: 3D turbine flow proxy diagnostics remain bounded.
 //   T47-T48: 3D Chorin vorticity and lid-shear diagnostics remain bounded.
 //   T49-T50: 3D Chorin-PCG vorticity and lid-shear diagnostics remain bounded.
+//   T51-T52: 3D SIMPLE vorticity and lid-shear diagnostics remain bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -234,6 +235,23 @@ test "pcg_3d_lid_shear_proxy_finite" {
   init_3d_pcg()
   run_3d_pcg_n_steps(3)
   let shear = get_3d_pcg_lid_shear_proxy()
+  assert_true(shear >= 0.0)
+  assert_true(shear < 1.0e6)
+}
+
+// 3D SIMPLE Vorticity Diagnostics Tests (T51-T52)
+test "simple_3d_center_vorticity_proxy_finite" {
+  init_3d_simple()
+  run_3d_simple_n_iter(3)
+  let omega = get_3d_simple_center_vorticity_proxy()
+  assert_true(omega >= 0.0)
+  assert_true(omega < 1.0e6)
+}
+
+test "simple_3d_lid_shear_proxy_finite" {
+  init_3d_simple()
+  run_3d_simple_n_iter(3)
+  let shear = get_3d_simple_lid_shear_proxy()
   assert_true(shear >= 0.0)
   assert_true(shear < 1.0e6)
 }
