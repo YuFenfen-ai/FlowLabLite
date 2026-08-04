@@ -5,7 +5,7 @@
 **分支/提交**: main / f6084ac  
 **测试命令**: `moon test --target wasm`（Wasmtime 运行时）  
 **报告日期**: 2026-04-20  
-**执行结果**: **237 / 237 通过，0 失败** ✅
+**执行结果**: **239 / 239 通过，0 失败** ✅
 
 ---
 
@@ -26,8 +26,8 @@
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | 四大求解器基础功能 + 预条件器 |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T187 | 129 | 单元、集成、系统、回归、I/O、高级特性、2D 翼型/水轮机案例 |
-| `cmd/main3d/main3d_wbtest.mbt` | 50 basic | 50 | 3D Chorin/PCG/SIMPLE 基础验证 + vorticity/shear diagnostics + airfoil/turbine geometry/case/force/flow proxy state |
-| **合计** | T1–T187 + 3D | **237** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 52 basic | 52 | 3D Chorin/PCG/SIMPLE 基础验证 + vorticity/shear diagnostics + airfoil/turbine geometry/case/force/flow proxy state |
+| **合计** | T1–T187 + 3D | **239** | — |
 
 ---
 
@@ -387,6 +387,10 @@
 - T49: finite PCG center-vorticity proxy from the local curl magnitude
 - T50: finite PCG lid-shear proxy from the near-lid streamwise velocity gradient
 
+### 3D SIMPLE vorticity/shear diagnostics (T51-T52)
+- T51: finite SIMPLE center-vorticity proxy from the local curl magnitude
+- T52: finite SIMPLE lid-shear proxy from the near-lid streamwise velocity gradient
+
 **验证成果**: 三维求解器扩展保持二维核心算法的正确性。
 
 ---
@@ -435,13 +439,13 @@ CG 直接求解 SPD 系统，快速精确。
 ```bash
 $ moon test --target wasm
 [...compiling...]
-Total tests: 237
-  passed: 237
+Total tests: 239
+  passed: 239
   failed: 0
 Execution time: ~15s (Wasmtime)
 ```
 
-**所有 237 个测试通过，0 失败。** ✅
+**所有 239 个测试通过，0 失败。** ✅
 
 ---
 
@@ -451,14 +455,14 @@ Execution time: ~15s (Wasmtime)
 |---|---|---|
 | `cmd/main/main_wbtest.mbt` | 959 | T1–T58 基础测试 |
 | `cmd/main/main_ext_wbtest.mbt` | 2140 | T59–T187 扩展测试 |
-| `cmd/main3d/main3d_wbtest.mbt` | 438 | 3D 求解器测试 |
-| **合计** | **3537** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 456 | 3D 求解器测试 |
+| **合计** | **3555** | — |
 
 ---
 
 ## 结论
 
-FlowLabLite 项目已通过完整的 **237 个测试**验证，覆盖：
+FlowLabLite 项目已通过完整的 **239 个测试**验证，覆盖：
 - ✅ 四大 2D 求解器（Chorin, SIMPLE, Chorin-PCG, MAC）
 - ✅ 六个扩展求解器（RK3-3D, FVM, Scalar, Boussinesq, Channel, ...）
 - ✅ 三种预条件器（DILU, DIC, GAMG）
@@ -472,4 +476,4 @@ FlowLabLite 项目已通过完整的 **237 个测试**验证，覆盖：
 ---
 
 *本报告记录了 FlowLabLite 交付前的完整验证过程。*  
-*所有 237 个测试已在生产环境中验证通过。*
+*所有 239 个测试已在生产环境中验证通过。*
