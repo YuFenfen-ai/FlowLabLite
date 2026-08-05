@@ -170,6 +170,19 @@ fn kinetic_energy_3d(
   sum * dx3 * dy3 * dz3
 }
 
+fn mean_kinetic_energy_3d(
+  u : Array[Array[Array[Double]]],
+  v : Array[Array[Array[Double]]],
+  w : Array[Array[Array[Double]]],
+) -> Double {
+  let volume = len3 * len3 * len3
+  if volume > 0.0 {
+    kinetic_energy_3d(u, v, w) / volume
+  } else {
+    0.0
+  }
+}
+
 fn center_vorticity_proxy_3d(
   u : Array[Array[Array[Double]]],
   v : Array[Array[Array[Double]]],
@@ -210,6 +223,10 @@ pub fn get_3d_lid_mean_u() -> Double {
 
 pub fn get_3d_kinetic_energy() -> Double {
   kinetic_energy_3d(g_u3[0], g_v3[0], g_w3[0])
+}
+
+pub fn get_3d_mean_kinetic_energy() -> Double {
+  mean_kinetic_energy_3d(g_u3[0], g_v3[0], g_w3[0])
 }
 
 pub fn get_3d_center_vorticity_proxy() -> Double {

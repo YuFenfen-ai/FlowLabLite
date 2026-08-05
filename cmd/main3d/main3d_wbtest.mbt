@@ -47,6 +47,7 @@
 //   T47-T48: 3D Chorin vorticity and lid-shear diagnostics remain bounded.
 //   T49-T50: 3D Chorin-PCG vorticity and lid-shear diagnostics remain bounded.
 //   T51-T52: 3D SIMPLE vorticity and lid-shear diagnostics remain bounded.
+//   T53: 3D Chorin mean kinetic energy diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -254,6 +255,15 @@ test "simple_3d_lid_shear_proxy_finite" {
   let shear = get_3d_simple_lid_shear_proxy()
   assert_true(shear >= 0.0)
   assert_true(shear < 1.0e6)
+}
+
+// 3D Chorin Energy Diagnostics Tests (T53)
+test "chorin_3d_mean_kinetic_energy_finite" {
+  init_3d()
+  run_3d_n_steps(3)
+  let ke = get_3d_mean_kinetic_energy()
+  assert_true(ke > 0.0)
+  assert_true(ke < 10.0)
 }
 
 // ── 3D Airfoil Geometry Tests ──────────────────────────────────────────────
