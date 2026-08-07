@@ -290,7 +290,7 @@ const SOLVERS = {
     getV:     (w,i,j,k) => w.get_v_airfoil3d_at(i,j,k),
     getW:     (w,i,j,k) => w.get_w_airfoil3d_at(i,j,k),
     getP:     () => 0.0,
-    extraStat: w => `drag/lift/span: ${w.get_airfoil3d_drag_proxy().toExponential(2)} / ${w.get_airfoil3d_lift_proxy().toExponential(2)} / ${w.get_airfoil3d_spanwise_proxy().toExponential(2)}`,
+    extraStat: w => `drag/lift/span/wake: ${w.get_airfoil3d_drag_proxy().toExponential(2)} / ${w.get_airfoil3d_lift_proxy().toExponential(2)} / ${w.get_airfoil3d_spanwise_proxy().toExponential(2)} / ${w.get_airfoil3d_wake_deficit_proxy().toExponential(2)}`,
   },
   turbine3dCase: {
     init:     w => w.init_turbine3d_case(),
