@@ -49,6 +49,7 @@
 //   T51-T52: 3D SIMPLE vorticity and lid-shear diagnostics remain bounded.
 //   T53: 3D Chorin mean kinetic energy diagnostic remains bounded.
 //   T54: 3D Chorin-PCG mean kinetic energy diagnostic remains bounded.
+//   T55: 3D SIMPLE mean kinetic energy diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -272,6 +273,15 @@ test "pcg_3d_mean_kinetic_energy_finite" {
   init_3d_pcg()
   run_3d_pcg_n_steps(3)
   let ke = get_3d_pcg_mean_kinetic_energy()
+  assert_true(ke > 0.0)
+  assert_true(ke < 10.0)
+}
+
+// 3D SIMPLE Energy Diagnostics Tests (T55)
+test "simple_3d_mean_kinetic_energy_finite" {
+  init_3d_simple()
+  run_3d_simple_n_iter(3)
+  let ke = get_3d_simple_mean_kinetic_energy()
   assert_true(ke > 0.0)
   assert_true(ke < 10.0)
 }
