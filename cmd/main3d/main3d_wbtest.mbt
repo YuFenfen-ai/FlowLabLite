@@ -51,6 +51,7 @@
 //   T54: 3D Chorin-PCG mean kinetic energy diagnostic remains bounded.
 //   T55: 3D SIMPLE mean kinetic energy diagnostic remains bounded.
 //   T56: 3D airfoil wake deficit diagnostic remains bounded.
+//   T57: 3D turbine outlet recovery diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -493,4 +494,13 @@ test "turbine3d_velocity_deficit_nonnegative" {
 test "turbine3d_spanwise_proxy_finite" {
   init_turbine3d_case()
   assert_true(get_turbine3d_spanwise_proxy().abs() < 10.0)
+}
+
+// 3D Turbine Outlet Diagnostics Tests (T57)
+test "turbine3d_outlet_recovery_proxy_finite" {
+  init_turbine3d_case()
+  run_turbine3d_n_steps(4)
+  let recovery = get_turbine3d_outlet_recovery_proxy()
+  assert_true(recovery >= 0.0)
+  assert_true(recovery < 10.0)
 }
