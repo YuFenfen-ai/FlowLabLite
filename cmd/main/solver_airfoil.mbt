@@ -247,3 +247,16 @@ pub fn get_airfoil_lift_proxy() -> Double {
   }
   if count > 0 { sum / count.to_double() } else { 0.0 }
 }
+
+pub fn get_airfoil_wake_deficit_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  let wake_j = (get_nx() * 3) / 4
+  for i = 1; i < get_ny() - 1; i = i + 1 {
+    if get_airfoil_mask_at(i, wake_j) == 0 {
+      sum = sum + (airfoil_u_inf - g_u_airfoil[0][i][wake_j]).abs()
+      count = count + 1
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
