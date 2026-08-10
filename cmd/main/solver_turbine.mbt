@@ -191,3 +191,16 @@ pub fn get_turbine_velocity_deficit_proxy() -> Double {
   }
   if count > 0 { sum / count.to_double() } else { 0.0 }
 }
+
+pub fn get_turbine_outlet_recovery_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  let outlet_j = get_nx() - 2
+  for i = 1; i < get_ny() - 1; i = i + 1 {
+    if get_turbine_mask_at(i, outlet_j) == 1 {
+      sum = sum + g_u_turbine[0][i][outlet_j] / turbine_u_in
+      count = count + 1
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}

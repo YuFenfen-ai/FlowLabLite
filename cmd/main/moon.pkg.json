@@ -159,7 +159,8 @@
         "get_turbine_speed_norm",
         "get_turbine_flow_rate_proxy",
         "get_turbine_crossflow_proxy",
-        "get_turbine_velocity_deficit_proxy"
+        "get_turbine_velocity_deficit_proxy",
+        "get_turbine_outlet_recovery_proxy"
       ],
       "export-memory-name": "memory"
     },

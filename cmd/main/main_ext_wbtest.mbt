@@ -2148,3 +2148,13 @@ test "turbine_flow_proxy_small_grid_safe" {
   assert_true(get_turbine_crossflow_proxy().abs() < 10.0)
   set_grid_size(41, 41)
 }
+
+// T189 [Regression] Turbine outlet recovery proxy remains bounded downstream.
+test "turbine_outlet_recovery_proxy_bounded" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  run_turbine_n_steps(4)
+  let recovery = get_turbine_outlet_recovery_proxy()
+  assert_true(recovery >= 0.0)
+  assert_true(recovery < 10.0)
+}
