@@ -52,6 +52,7 @@
 //   T55: 3D SIMPLE mean kinetic energy diagnostic remains bounded.
 //   T56: 3D airfoil wake deficit diagnostic remains bounded.
 //   T57: 3D turbine outlet recovery diagnostic remains bounded.
+//   T58: 3D airfoil wake crossflow diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -430,6 +431,15 @@ test "airfoil3d_wake_deficit_proxy_finite" {
   let deficit = get_airfoil3d_wake_deficit_proxy()
   assert_true(deficit >= 0.0)
   assert_true(deficit < 10.0)
+}
+
+// 3D Airfoil Wake Crossflow Diagnostics Tests (T58)
+test "airfoil3d_wake_crossflow_proxy_finite" {
+  init_airfoil3d_case()
+  run_airfoil3d_n_steps(4)
+  let cross = get_airfoil3d_wake_crossflow_proxy()
+  assert_true(cross >= 0.0)
+  assert_true(cross < 10.0)
 }
 
 // 3D Turbine Case State Tests (T32-T36)
