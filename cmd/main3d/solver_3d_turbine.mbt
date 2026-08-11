@@ -286,3 +286,20 @@ pub fn get_turbine3d_outlet_recovery_proxy() -> Double {
   }
   if count > 0 { sum / count.to_double() } else { 0.0 }
 }
+
+pub fn get_turbine3d_outlet_swirl_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  let outlet_j = nx3 - 2
+  for i = 1; i < ny3 - 1; i = i + 1 {
+    for k = 1; k < nz3 - 1; k = k + 1 {
+      if get_turbine3d_mask_at(i, outlet_j, k) == 1 {
+        let v = g_v_turbine3d[0][i][outlet_j][k]
+        let w = g_w_turbine3d[0][i][outlet_j][k]
+        sum = sum + (v * v + w * w).sqrt() / turbine3d_u_in
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}

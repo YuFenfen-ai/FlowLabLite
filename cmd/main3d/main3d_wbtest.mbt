@@ -53,6 +53,7 @@
 //   T56: 3D airfoil wake deficit diagnostic remains bounded.
 //   T57: 3D turbine outlet recovery diagnostic remains bounded.
 //   T58: 3D airfoil wake crossflow diagnostic remains bounded.
+//   T59: 3D turbine outlet swirl diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -513,4 +514,13 @@ test "turbine3d_outlet_recovery_proxy_finite" {
   let recovery = get_turbine3d_outlet_recovery_proxy()
   assert_true(recovery >= 0.0)
   assert_true(recovery < 10.0)
+}
+
+// 3D Turbine Outlet Swirl Diagnostics Tests (T59)
+test "turbine3d_outlet_swirl_proxy_finite" {
+  init_turbine3d_case()
+  run_turbine3d_n_steps(4)
+  let swirl = get_turbine3d_outlet_swirl_proxy()
+  assert_true(swirl >= 0.0)
+  assert_true(swirl < 10.0)
 }

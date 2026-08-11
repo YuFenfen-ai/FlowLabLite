@@ -94,7 +94,8 @@
         "get_turbine3d_crossflow_proxy",
         "get_turbine3d_spanwise_proxy",
         "get_turbine3d_velocity_deficit_proxy",
-        "get_turbine3d_outlet_recovery_proxy"
+        "get_turbine3d_outlet_recovery_proxy",
+        "get_turbine3d_outlet_swirl_proxy"
       ],
       "export-memory-name": "memory"
     },
@@ -191,7 +192,8 @@
         "get_turbine3d_crossflow_proxy",
         "get_turbine3d_spanwise_proxy",
         "get_turbine3d_velocity_deficit_proxy",
-        "get_turbine3d_outlet_recovery_proxy"
+        "get_turbine3d_outlet_recovery_proxy",
+        "get_turbine3d_outlet_swirl_proxy"
       ],
       "export-memory-name": "memory"
     }
