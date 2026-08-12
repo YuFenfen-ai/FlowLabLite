@@ -2168,3 +2168,13 @@ test "turbine_outlet_recovery_proxy_bounded" {
   assert_true(recovery >= 0.0)
   assert_true(recovery < 10.0)
 }
+
+// T191 [Regression] Turbine outlet crossflow proxy remains bounded downstream.
+test "turbine_outlet_crossflow_proxy_bounded" {
+  set_grid_size(41, 41)
+  init_turbine_case()
+  run_turbine_n_steps(4)
+  let cross = get_turbine_outlet_crossflow_proxy()
+  assert_true(cross >= 0.0)
+  assert_true(cross < 10.0)
+}
