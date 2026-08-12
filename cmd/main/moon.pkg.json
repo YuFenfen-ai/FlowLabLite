@@ -151,6 +151,7 @@
         "get_airfoil_drag_proxy",
         "get_airfoil_lift_proxy",
         "get_airfoil_wake_deficit_proxy",
+        "get_airfoil_wake_crossflow_proxy",
         "init_turbine_case",
         "run_turbine_n_steps",
         "get_turbine_step_count",

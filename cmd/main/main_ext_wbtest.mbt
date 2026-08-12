@@ -2064,6 +2064,16 @@ test "airfoil_wake_deficit_proxy_finite" {
   assert_true(deficit < 10.0)
 }
 
+// T190 [Regression] Airfoil wake crossflow proxy remains finite downstream.
+test "airfoil_wake_crossflow_proxy_finite" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  run_airfoil_n_steps(4)
+  let cross = get_airfoil_wake_crossflow_proxy()
+  assert_true(cross >= 0.0)
+  assert_true(cross < 10.0)
+}
+
 // T173 [Unit] Turbine case initialization resets state and counter.
 test "turbine_case_init_resets_state" {
   set_grid_size(41, 41)
