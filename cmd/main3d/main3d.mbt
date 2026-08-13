@@ -183,6 +183,21 @@ fn mean_kinetic_energy_3d(
   }
 }
 
+fn midplane_speed_mean_3d(
+  u : Array[Array[Array[Double]]],
+  v : Array[Array[Array[Double]]],
+  w : Array[Array[Array[Double]]],
+) -> Double {
+  let mut sum = 0.0
+  let k = nz3 / 2
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      sum = sum + speed_at_3d(u, v, w, i, j, k)
+    }
+  }
+  sum / (ny3 * nx3).to_double()
+}
+
 fn center_vorticity_proxy_3d(
   u : Array[Array[Array[Double]]],
   v : Array[Array[Array[Double]]],
@@ -227,6 +242,10 @@ pub fn get_3d_kinetic_energy() -> Double {
 
 pub fn get_3d_mean_kinetic_energy() -> Double {
   mean_kinetic_energy_3d(g_u3[0], g_v3[0], g_w3[0])
+}
+
+pub fn get_3d_midplane_speed_mean() -> Double {
+  midplane_speed_mean_3d(g_u3[0], g_v3[0], g_w3[0])
 }
 
 pub fn get_3d_center_vorticity_proxy() -> Double {
