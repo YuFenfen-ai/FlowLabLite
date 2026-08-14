@@ -5,7 +5,7 @@
 **分支/提交**: main / f6084ac  
 **测试命令**: `moon test --target wasm`（Wasmtime 运行时）  
 **报告日期**: 2026-04-20  
-**执行结果**: **250 / 250 通过，0 失败** ✅
+**执行结果**: **251 / 251 通过，0 失败** ✅
 
 ---
 
@@ -26,8 +26,8 @@
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | 四大求解器基础功能 + 预条件器 |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T191 | 133 | 单元、集成、系统、回归、I/O、高级特性、2D 翼型/水轮机案例 |
-| `cmd/main3d/main3d_wbtest.mbt` | 59 basic | 59 | 3D Chorin/PCG/SIMPLE 基础验证 + energy/vorticity/shear diagnostics + airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
-| **合计** | T1–T191 + 3D | **250** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 60 basic | 60 | 3D Chorin/PCG/SIMPLE 基础验证 + energy/vorticity/shear diagnostics + airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
+| **合计** | T1–T191 + 3D | **251** | — |
 
 ---
 
@@ -418,6 +418,9 @@
 ### 3D Chorin energy diagnostics (T53)
 - T53: finite mean kinetic energy normalized by the 3D domain volume
 
+### 3D Chorin midplane diagnostics (T60)
+- T60: finite mean velocity magnitude on the central z-plane
+
 ### 3D Chorin-PCG energy diagnostics (T54)
 - T54: finite PCG mean kinetic energy normalized by the 3D domain volume
 
@@ -484,13 +487,13 @@ CG 直接求解 SPD 系统，快速精确。
 ```bash
 $ moon test --target wasm
 [...compiling...]
-Total tests: 250
-  passed: 250
+Total tests: 251
+  passed: 251
   failed: 0
 Execution time: ~15s (Wasmtime)
 ```
 
-**所有 250 个测试通过，0 失败。** ✅
+**所有 251 个测试通过，0 失败。** ✅
 
 ---
 
@@ -500,14 +503,14 @@ Execution time: ~15s (Wasmtime)
 |---|---|---|
 | `cmd/main/main_wbtest.mbt` | 959 | T1–T58 基础测试 |
 | `cmd/main/main_ext_wbtest.mbt` | 2180 | T59–T191 扩展测试 |
-| `cmd/main3d/main3d_wbtest.mbt` | 526 | 3D 求解器测试 |
-| **合计** | **3665** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 536 | 3D 求解器测试 |
+| **合计** | **3675** | — |
 
 ---
 
 ## 结论
 
-FlowLabLite 项目已通过完整的 **250 个测试**验证，覆盖：
+FlowLabLite 项目已通过完整的 **251 个测试**验证，覆盖：
 - ✅ 四大 2D 求解器（Chorin, SIMPLE, Chorin-PCG, MAC）
 - ✅ 六个扩展求解器（RK3-3D, FVM, Scalar, Boussinesq, Channel, ...）
 - ✅ 三种预条件器（DILU, DIC, GAMG）
@@ -521,4 +524,4 @@ FlowLabLite 项目已通过完整的 **250 个测试**验证，覆盖：
 ---
 
 *本报告记录了 FlowLabLite 交付前的完整验证过程。*  
-*所有 250 个测试已在生产环境中验证通过。*
+*所有 251 个测试已在生产环境中验证通过。*

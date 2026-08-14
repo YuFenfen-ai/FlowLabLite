@@ -217,14 +217,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**250 tests, passed: 250, failed: 0**
+**当前状态**：**251 tests, passed: 251, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T191 | 133 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
-| `cmd/main3d/main3d_wbtest.mbt` | 59 basic | 59 | 3D: Chorin GS, PCG, SIMPLE, energy/vorticity/shear diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
-| **合计** | T1–T191 + 3D | **250** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 60 basic | 60 | 3D: Chorin GS, PCG, SIMPLE, energy/vorticity/shear diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
+| **合计** | T1–T191 + 3D | **251** | — |
 
 ### 测试分组详情
 
@@ -276,6 +276,7 @@ struct SolverExport {
 | 3D PCG 顶盖涡量/剪切诊断 | 3D T49–T50 | PCG center vorticity proxy、PCG lid shear proxy、有界性 |
 | 3D SIMPLE 顶盖涡量/剪切诊断 | 3D T51–T52 | SIMPLE center vorticity proxy、SIMPLE lid shear proxy、有界性 |
 | 3D 顶盖归一化动能诊断 | 3D T53 | mean kinetic energy、有界性、前端显示 |
+| 3D 顶盖中心切片平均速度诊断 | 3D T60 | midplane speed mean、有界性、前端显示 |
 | 3D PCG 顶盖归一化动能诊断 | 3D T54 | PCG mean kinetic energy、有界性、前端显示 |
 | 3D SIMPLE 顶盖归一化动能诊断 | 3D T55 | SIMPLE mean kinetic energy、有界性、前端显示 |
 | 3D 翼型尾迹亏损诊断 | 3D T56 | wake velocity-deficit proxy、有界性、前端显示 |
