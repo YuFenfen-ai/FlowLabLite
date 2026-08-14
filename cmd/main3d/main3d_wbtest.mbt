@@ -56,6 +56,7 @@
 //   T59: 3D turbine outlet swirl diagnostic remains bounded.
 //   T60: 3D Chorin midplane speed diagnostic remains bounded.
 //   T61: 3D Chorin-PCG midplane speed diagnostic remains bounded.
+//   T62: 3D SIMPLE midplane speed diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -311,6 +312,15 @@ test "simple_3d_mean_kinetic_energy_finite" {
 }
 
 // ── 3D Airfoil Geometry Tests ──────────────────────────────────────────────
+// 3D SIMPLE Midplane Diagnostics Tests (T62)
+test "simple_3d_midplane_speed_mean_finite" {
+  init_3d_simple()
+  run_3d_simple_n_iter(3)
+  let speed = get_3d_simple_midplane_speed_mean()
+  assert_true(speed >= 0.0)
+  assert_true(speed < 10.0)
+}
+
 test "airfoil3d_half_thickness_positive_mid_chord" {
   let yt = airfoil3d_half_thickness(0.5)
   assert_true(yt > 0.04)

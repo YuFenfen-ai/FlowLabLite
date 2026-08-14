@@ -216,6 +216,10 @@ pub fn get_3d_simple_mean_kinetic_energy() -> Double {
   mean_kinetic_energy_3d(g_u3s[0], g_v3s[0], g_w3s[0])
 }
 
+pub fn get_3d_simple_midplane_speed_mean() -> Double {
+  midplane_speed_mean_3d(g_u3s[0], g_v3s[0], g_w3s[0])
+}
+
 pub fn get_3d_simple_center_vorticity_proxy() -> Double {
   center_vorticity_proxy_3d(g_u3s[0], g_v3s[0], g_w3s[0])
 }
