@@ -266,7 +266,7 @@ const SOLVERS = {
     getV:     (w,i,j,k) => w.get_v3d_pcg_at(i,j,k),
     getW:     (w,i,j,k) => w.get_w3d_pcg_at(i,j,k),
     getP:     (w,i,j,k) => w.get_p3d_pcg_at(i,j,k),
-    extraStat: w => `CG iters: ${w.get_3d_pcg_last_iters()} · omega/shear/ke: ${w.get_3d_pcg_center_vorticity_proxy().toExponential(2)} / ${w.get_3d_pcg_lid_shear_proxy().toExponential(2)} / ${w.get_3d_pcg_mean_kinetic_energy().toExponential(2)}`,
+    extraStat: w => `CG iters: ${w.get_3d_pcg_last_iters()} · omega/shear/ke/mid: ${w.get_3d_pcg_center_vorticity_proxy().toExponential(2)} / ${w.get_3d_pcg_lid_shear_proxy().toExponential(2)} / ${w.get_3d_pcg_mean_kinetic_energy().toExponential(2)} / ${w.get_3d_pcg_midplane_speed_mean().toExponential(2)}`,
   },
   simple: {
     init:     w => w.init_3d_simple(),

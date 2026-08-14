@@ -55,6 +55,7 @@
 //   T58: 3D airfoil wake crossflow diagnostic remains bounded.
 //   T59: 3D turbine outlet swirl diagnostic remains bounded.
 //   T60: 3D Chorin midplane speed diagnostic remains bounded.
+//   T61: 3D Chorin-PCG midplane speed diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -289,6 +290,15 @@ test "pcg_3d_mean_kinetic_energy_finite" {
   let ke = get_3d_pcg_mean_kinetic_energy()
   assert_true(ke > 0.0)
   assert_true(ke < 10.0)
+}
+
+// 3D PCG Midplane Diagnostics Tests (T61)
+test "pcg_3d_midplane_speed_mean_finite" {
+  init_3d_pcg()
+  run_3d_pcg_n_steps(3)
+  let speed = get_3d_pcg_midplane_speed_mean()
+  assert_true(speed >= 0.0)
+  assert_true(speed < 10.0)
 }
 
 // 3D SIMPLE Energy Diagnostics Tests (T55)
