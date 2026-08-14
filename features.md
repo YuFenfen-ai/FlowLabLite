@@ -217,14 +217,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**251 tests, passed: 251, failed: 0**
+**当前状态**：**252 tests, passed: 252, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T191 | 133 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
-| `cmd/main3d/main3d_wbtest.mbt` | 60 basic | 60 | 3D: Chorin GS, PCG, SIMPLE, energy/vorticity/shear diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
-| **合计** | T1–T191 + 3D | **251** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 61 basic | 61 | 3D: Chorin GS, PCG, SIMPLE, energy/vorticity/shear/midplane diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
+| **合计** | T1–T191 + 3D | **252** | — |
 
 ### 测试分组详情
 
@@ -278,6 +278,7 @@ struct SolverExport {
 | 3D 顶盖归一化动能诊断 | 3D T53 | mean kinetic energy、有界性、前端显示 |
 | 3D 顶盖中心切片平均速度诊断 | 3D T60 | midplane speed mean、有界性、前端显示 |
 | 3D PCG 顶盖归一化动能诊断 | 3D T54 | PCG mean kinetic energy、有界性、前端显示 |
+| 3D PCG 顶盖中心切片平均速度诊断 | 3D T61 | PCG midplane speed mean、有界性、前端显示 |
 | 3D SIMPLE 顶盖归一化动能诊断 | 3D T55 | SIMPLE mean kinetic energy、有界性、前端显示 |
 | 3D 翼型尾迹亏损诊断 | 3D T56 | wake velocity-deficit proxy、有界性、前端显示 |
 | 3D 水轮机出口恢复诊断 | 3D T57 | outlet recovery proxy、有界性、前端显示 |
