@@ -198,6 +198,21 @@ fn midplane_speed_mean_3d(
   sum / (ny3 * nx3).to_double()
 }
 
+fn pressure_range_3d(p : Array[Array[Array[Double]]]) -> Double {
+  let mut p_min = p[0][0][0]
+  let mut p_max = p[0][0][0]
+  for i = 0; i < ny3; i = i + 1 {
+    for j = 0; j < nx3; j = j + 1 {
+      for k = 0; k < nz3; k = k + 1 {
+        let value = p[i][j][k]
+        if value < p_min { p_min = value }
+        if value > p_max { p_max = value }
+      }
+    }
+  }
+  p_max - p_min
+}
+
 fn center_vorticity_proxy_3d(
   u : Array[Array[Array[Double]]],
   v : Array[Array[Array[Double]]],
@@ -246,6 +261,10 @@ pub fn get_3d_mean_kinetic_energy() -> Double {
 
 pub fn get_3d_midplane_speed_mean() -> Double {
   midplane_speed_mean_3d(g_u3[0], g_v3[0], g_w3[0])
+}
+
+pub fn get_3d_pressure_range() -> Double {
+  pressure_range_3d(g_p3[0])
 }
 
 pub fn get_3d_center_vorticity_proxy() -> Double {
