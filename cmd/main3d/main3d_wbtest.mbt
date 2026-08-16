@@ -59,6 +59,7 @@
 //   T62: 3D SIMPLE midplane speed diagnostic remains bounded.
 //   T63: 3D Chorin pressure-range diagnostic remains bounded.
 //   T64: 3D Chorin-PCG pressure-range diagnostic remains bounded.
+//   T65: 3D SIMPLE pressure-range diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -339,6 +340,15 @@ test "simple_3d_midplane_speed_mean_finite" {
   let speed = get_3d_simple_midplane_speed_mean()
   assert_true(speed >= 0.0)
   assert_true(speed < 10.0)
+}
+
+// 3D SIMPLE Pressure Diagnostics Tests (T65)
+test "simple_3d_pressure_range_finite" {
+  init_3d_simple()
+  run_3d_simple_n_iter(3)
+  let range = get_3d_simple_pressure_range()
+  assert_true(range >= 0.0)
+  assert_true(range < 1000.0)
 }
 
 test "airfoil3d_half_thickness_positive_mid_chord" {
