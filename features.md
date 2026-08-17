@@ -217,14 +217,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**255 tests, passed: 255, failed: 0**
+**当前状态**：**256 tests, passed: 256, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T191 | 133 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
-| `cmd/main3d/main3d_wbtest.mbt` | 64 basic | 64 | 3D: Chorin GS, PCG, SIMPLE, pressure/energy/vorticity/shear/midplane diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
-| **合计** | T1–T191 + 3D | **255** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 65 basic | 65 | 3D: Chorin GS, PCG, SIMPLE, pressure/energy/vorticity/shear/midplane diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
+| **合计** | T1–T191 + 3D | **256** | — |
 
 ### 测试分组详情
 
@@ -283,6 +283,7 @@ struct SolverExport {
 | 3D PCG 顶盖压力范围诊断 | 3D T64 | PCG pressure range、有界性、前端显示 |
 | 3D SIMPLE 顶盖归一化动能诊断 | 3D T55 | SIMPLE mean kinetic energy、有界性、前端显示 |
 | 3D SIMPLE 顶盖中心切片平均速度诊断 | 3D T62 | SIMPLE midplane speed mean、有界性、前端显示 |
+| 3D SIMPLE 顶盖压力范围诊断 | 3D T65 | SIMPLE pressure range、有界性、前端显示 |
 | 3D 翼型尾迹亏损诊断 | 3D T56 | wake velocity-deficit proxy、有界性、前端显示 |
 | 3D 水轮机出口恢复诊断 | 3D T57 | outlet recovery proxy、有界性、前端显示 |
 | 3D 翼型尾迹横向扰动诊断 | 3D T58 | wake crossflow proxy、有界性、前端显示 |
