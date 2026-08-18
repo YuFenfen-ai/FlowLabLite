@@ -217,3 +217,21 @@ pub fn get_turbine_outlet_crossflow_proxy() -> Double {
   }
   if count > 0 { sum / count.to_double() } else { 0.0 }
 }
+
+pub fn get_turbine_outlet_energy_loss_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  let outlet_j = get_nx() - 2
+  let inlet_energy = turbine_u_in * turbine_u_in
+  for i = 1; i < get_ny() - 1; i = i + 1 {
+    if get_turbine_mask_at(i, outlet_j) == 1 {
+      let u = g_u_turbine[0][i][outlet_j]
+      let v = g_v_turbine[0][i][outlet_j]
+      let local_energy = u * u + v * v
+      let loss = inlet_energy - local_energy
+      if loss > 0.0 { sum = sum + loss / inlet_energy }
+      count = count + 1
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
