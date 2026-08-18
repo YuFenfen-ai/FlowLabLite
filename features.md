@@ -217,14 +217,14 @@ struct SolverExport {
 
 **运行命令**：`moon test --target wasm`
 
-**当前状态**：**256 tests, passed: 256, failed: 0**
+**当前状态**：**257 tests, passed: 257, failed: 0**
 
 | 文件 | 范围 | 数量 | 说明 |
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | Chorin, SIMPLE, PCG, MAC, preconditioners |
-| `cmd/main/main_ext_wbtest.mbt` | T59–T191 | 133 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
+| `cmd/main/main_ext_wbtest.mbt` | T59–T192 | 134 | Extended: I/O, monitors, QUICK, SOR/SSOR, RK3, FVM, scalar, Boussinesq, channel, grids, airfoil/turbine cases |
 | `cmd/main3d/main3d_wbtest.mbt` | 65 basic | 65 | 3D: Chorin GS, PCG, SIMPLE, pressure/energy/vorticity/shear/midplane diagnostics, airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
-| **合计** | T1–T191 + 3D | **256** | — |
+| **合计** | T1–T192 + 3D | **257** | — |
 
 ### 测试分组详情
 
@@ -268,6 +268,7 @@ struct SolverExport {
 | 2D 水轮机出口恢复诊断 | T189 | outlet recovery proxy、有界性、前端显示 |
 | 2D 翼型尾迹横向扰动诊断 | T190 | wake crossflow proxy、有界性、WASM 导出 |
 | 2D 水轮机出口横向流诊断 | T191 | outlet crossflow proxy、有界性、WASM 导出 |
+| 2D 翼型尾迹动能亏损诊断 | T192 | wake energy-loss proxy、有界性、WASM 导出 |
 | 3D 翼型案例状态 | 3D T27–T31 | 独立状态初始化、固体 no-slip、安全访问、步数推进、扰动范数 |
 | 3D 水轮机案例状态 | 3D T32–T36 | 独立状态初始化、非流体 no-slip、安全访问、步数推进、速度范数 |
 | 3D 翼型力代理诊断 | 3D T37–T41 | interface cell 计数、drag/lift/spanwise proxy、步进后有限性 |
