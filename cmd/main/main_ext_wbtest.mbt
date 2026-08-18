@@ -2074,6 +2074,16 @@ test "airfoil_wake_crossflow_proxy_finite" {
   assert_true(cross < 10.0)
 }
 
+// T192 [Regression] Airfoil wake energy-loss proxy remains finite downstream.
+test "airfoil_wake_energy_loss_proxy_finite" {
+  set_grid_size(41, 41)
+  init_airfoil_case()
+  run_airfoil_n_steps(4)
+  let loss = get_airfoil_wake_energy_loss_proxy()
+  assert_true(loss >= 0.0)
+  assert_true(loss < 10.0)
+}
+
 // T173 [Unit] Turbine case initialization resets state and counter.
 test "turbine_case_init_resets_state" {
   set_grid_size(41, 41)

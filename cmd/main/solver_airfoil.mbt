@@ -273,3 +273,21 @@ pub fn get_airfoil_wake_crossflow_proxy() -> Double {
   }
   if count > 0 { sum / count.to_double() } else { 0.0 }
 }
+
+pub fn get_airfoil_wake_energy_loss_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  let wake_j = (get_nx() * 3) / 4
+  let inflow_energy = airfoil_u_inf * airfoil_u_inf
+  for i = 1; i < get_ny() - 1; i = i + 1 {
+    if get_airfoil_mask_at(i, wake_j) == 0 {
+      let u = g_u_airfoil[0][i][wake_j]
+      let v = g_v_airfoil[0][i][wake_j]
+      let local_energy = u * u + v * v
+      let loss = inflow_energy - local_energy
+      if loss > 0.0 { sum = sum + loss }
+      count = count + 1
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
