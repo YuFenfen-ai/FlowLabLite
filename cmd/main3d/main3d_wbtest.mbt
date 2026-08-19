@@ -60,6 +60,7 @@
 //   T63: 3D Chorin pressure-range diagnostic remains bounded.
 //   T64: 3D Chorin-PCG pressure-range diagnostic remains bounded.
 //   T65: 3D SIMPLE pressure-range diagnostic remains bounded.
+//   T66: 3D airfoil wake energy-loss diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -501,6 +502,15 @@ test "airfoil3d_wake_crossflow_proxy_finite" {
   let cross = get_airfoil3d_wake_crossflow_proxy()
   assert_true(cross >= 0.0)
   assert_true(cross < 10.0)
+}
+
+// 3D Airfoil Wake Energy Diagnostics Tests (T66)
+test "airfoil3d_wake_energy_loss_proxy_finite" {
+  init_airfoil3d_case()
+  run_airfoil3d_n_steps(4)
+  let loss = get_airfoil3d_wake_energy_loss_proxy()
+  assert_true(loss >= 0.0)
+  assert_true(loss < 10.0)
 }
 
 // 3D Turbine Case State Tests (T32-T36)

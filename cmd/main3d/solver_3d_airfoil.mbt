@@ -312,3 +312,24 @@ pub fn get_airfoil3d_wake_crossflow_proxy() -> Double {
   }
   if count > 0 { sum / count.to_double() } else { 0.0 }
 }
+
+pub fn get_airfoil3d_wake_energy_loss_proxy() -> Double {
+  let mut sum = 0.0
+  let mut count = 0
+  let wake_j = (nx3 * 3) / 4
+  let inflow_energy = airfoil3d_u_in * airfoil3d_u_in
+  for i = 1; i < ny3 - 1; i = i + 1 {
+    for k = 1; k < nz3 - 1; k = k + 1 {
+      if get_airfoil3d_mask_at(i, wake_j, k) == 0 {
+        let u = g_u_airfoil3d[0][i][wake_j][k]
+        let v = g_v_airfoil3d[0][i][wake_j][k]
+        let w = g_w_airfoil3d[0][i][wake_j][k]
+        let local_energy = u * u + v * v + w * w
+        let loss = inflow_energy - local_energy
+        if loss > 0.0 { sum = sum + loss }
+        count = count + 1
+      }
+    }
+  }
+  if count > 0 { sum / count.to_double() } else { 0.0 }
+}
