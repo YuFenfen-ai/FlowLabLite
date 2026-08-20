@@ -5,7 +5,7 @@
 **分支/提交**: main / f6084ac  
 **测试命令**: `moon test --target wasm`（Wasmtime 运行时）  
 **报告日期**: 2026-04-20  
-**执行结果**: **258 / 258 通过，0 失败** ✅
+**执行结果**: **259 / 259 通过，0 失败** ✅
 
 ---
 
@@ -26,8 +26,8 @@
 |---|---|---|---|
 | `cmd/main/main_wbtest.mbt` | T1–T58 | 58 | 四大求解器基础功能 + 预条件器 |
 | `cmd/main/main_ext_wbtest.mbt` | T59–T193 | 135 | 单元、集成、系统、回归、I/O、高级特性、2D 翼型/水轮机案例 |
-| `cmd/main3d/main3d_wbtest.mbt` | 65 basic | 65 | 3D Chorin/PCG/SIMPLE 基础验证 + pressure/energy/vorticity/shear/midplane diagnostics + airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
-| **合计** | T1–T193 + 3D | **258** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 66 basic | 66 | 3D Chorin/PCG/SIMPLE 基础验证 + pressure/energy/vorticity/shear/midplane diagnostics + airfoil/turbine geometry/case/force/flow/wake/outlet proxy state |
+| **合计** | T1–T193 + 3D | **259** | — |
 
 ---
 
@@ -463,6 +463,9 @@
 ### 3D airfoil wake crossflow diagnostics (T58)
 - T58: finite transverse velocity-magnitude proxy on the downstream wake plane
 
+### 3D airfoil wake energy-loss diagnostics (T66)
+- T66: finite non-negative wake kinetic-energy loss proxy behind the extruded airfoil
+
 ### 3D turbine outlet swirl diagnostics (T59)
 - T59: finite normalized transverse velocity-magnitude proxy on the passage outlet plane
 
@@ -514,13 +517,13 @@ CG 直接求解 SPD 系统，快速精确。
 ```bash
 $ moon test --target wasm
 [...compiling...]
-Total tests: 258
-  passed: 258
+Total tests: 259
+  passed: 259
   failed: 0
 Execution time: ~15s (Wasmtime)
 ```
 
-**所有 258 个测试通过，0 失败。** ✅
+**所有 259 个测试通过，0 失败。** ✅
 
 ---
 
@@ -530,14 +533,14 @@ Execution time: ~15s (Wasmtime)
 |---|---|---|
 | `cmd/main/main_wbtest.mbt` | 959 | T1–T58 基础测试 |
 | `cmd/main/main_ext_wbtest.mbt` | 2200 | T59–T193 扩展测试 |
-| `cmd/main3d/main3d_wbtest.mbt` | 586 | 3D 求解器测试 |
-| **合计** | **3745** | — |
+| `cmd/main3d/main3d_wbtest.mbt` | 596 | 3D 求解器测试 |
+| **合计** | **3755** | — |
 
 ---
 
 ## 结论
 
-FlowLabLite 项目已通过完整的 **258 个测试**验证，覆盖：
+FlowLabLite 项目已通过完整的 **259 个测试**验证，覆盖：
 - ✅ 四大 2D 求解器（Chorin, SIMPLE, Chorin-PCG, MAC）
 - ✅ 六个扩展求解器（RK3-3D, FVM, Scalar, Boussinesq, Channel, ...）
 - ✅ 三种预条件器（DILU, DIC, GAMG）
@@ -551,4 +554,4 @@ FlowLabLite 项目已通过完整的 **258 个测试**验证，覆盖：
 ---
 
 *本报告记录了 FlowLabLite 交付前的完整验证过程。*  
-*所有 258 个测试已在生产环境中验证通过。*
+*所有 259 个测试已在生产环境中验证通过。*
