@@ -61,6 +61,7 @@
 //   T64: 3D Chorin-PCG pressure-range diagnostic remains bounded.
 //   T65: 3D SIMPLE pressure-range diagnostic remains bounded.
 //   T66: 3D airfoil wake energy-loss diagnostic remains bounded.
+//   T67: 3D turbine outlet energy-loss diagnostic remains bounded.
 
 fn approx3(a : Double, b : Double, tol : Double) -> Bool {
   (a - b).abs() < tol
@@ -593,4 +594,13 @@ test "turbine3d_outlet_swirl_proxy_finite" {
   let swirl = get_turbine3d_outlet_swirl_proxy()
   assert_true(swirl >= 0.0)
   assert_true(swirl < 10.0)
+}
+
+// 3D Turbine Outlet Energy Diagnostics Tests (T67)
+test "turbine3d_outlet_energy_loss_proxy_finite" {
+  init_turbine3d_case()
+  run_turbine3d_n_steps(4)
+  let loss = get_turbine3d_outlet_energy_loss_proxy()
+  assert_true(loss >= 0.0)
+  assert_true(loss < 10.0)
 }
