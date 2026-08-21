@@ -1,10 +1,38 @@
 # FlowLabLite
 
+## 项目简介
+
+FlowLabLite 是一个使用 MoonBit 编写并编译到 WebAssembly（wasm-gc）的轻量级 CFD 求解器与科学计算实验库。项目以顶盖驱动方腔流为基础基准案例，实现了四套状态相互独立并经过测试验证的二维经典求解器：Chorin 投影法、SIMPLE 压力修正法、Chorin-PCG 和 MAC 交错网格法。其中 Chorin、Chorin-PCG 与 MAC 用于瞬态推进，SIMPLE 是稳态迭代求解器。
+
+项目面向使用 MoonBit 开展科学计算、CFD 数值方法研究、WASM 工程集成和浏览器应用开发的用户。数值求解、网格与边界条件、数据导出和 WASM 接口主要由 MoonBit 实现；浏览器端提供求解控制、参数交互、流场可视化和结果下载。仓库同时提供三维顶盖驱动流求解器和独立的二维、三维浏览器入口。
+
+### 核心功能范围
+
+- **二维经典求解器**：实现 Chorin、SIMPLE、Chorin-PCG 和 MAC 四套独立的初始化、迭代或时间推进、边界条件、压力求解、场量访问和诊断接口。
+- **压力求解与预条件**：实现 Gauss-Seidel 压力迭代、Jacobi-PCG、DILU、DIC 和两层 GAMG，并通过残差收敛、边界保持和跨预条件器一致性测试。
+- **三维顶盖驱动流**：在结构化网格上实现三维 Chorin、Chorin-PCG 和 SIMPLE，提供三分量速度、压力、散度、PCG 迭代数及整体诊断量，并支持浏览器切片查看。
+- **网格与边界条件**：提供二维结构化笛卡尔网格、运行时网格尺寸调整、tanh 拉伸网格、非均匀差分和曲线坐标度量，以及 Dirichlet、Neumann、周期和对称边界条件工具。
+- **数据导出与后处理**：支持 JSON、RFC 4180 CSV、VTK Legacy、VTK XML ImageData（VTI）、Tecplot、中心线 CSV、监控 CSV 和自包含 HTML 报告，可用于 ParaView、Tecplot 或自定义后处理流程。
+- **浏览器运行与可视化**：支持 WASM 加载、求解器切换、分块运行、播放、暂停、单步、重置和参数交互；支持速度模、压力、速度分量、矢量、RK4 流线、等值线和收敛曲线绘制。
+- **离线结果查看**：`local_viewer.html` 支持选择、拖放或粘贴 JSON 数据，切换四套二维求解器结果，显示统计量并导出图片或 CSV。
+- **监控与验证**：提供散度范数、SIMPLE 残差、PCG 迭代次数、速度变化残差、最大 CFL、动能、压力范围、涡量和壁面剪切等指标。当前回归测试共 260 个，覆盖离散算子、边界条件、求解器状态隔离、质量守恒、涡旋形成、预条件器、I/O、网格和二维、三维求解器。
+- **文档与使用流程**：README 及架构、API、理论、验证和测试报告文档给出了构建、运行、浏览器访问、数据导出与常见开发流程。
+
+### 参考说明
+
+- 参考项目：[OpenFOAM-dev](https://github.com/OpenFOAM/OpenFOAM-dev)，许可证 GPLv3。
+- FlowLabLite 自身采用 Apache-2.0 许可证，不直接复制或使用 OpenFOAM 代码。
+- 项目主要依据 CFD 文献独立实现算法，并将 OpenFOAM 用作求解器类型选择、残差与监控设计、数值结果分析和工程规模评估的参考。
+- FlowLabLite 的目标是提供可阅读、可测试、可在浏览器运行的 MoonBit 数值方法实现，而不是复刻 OpenFOAM 的工业级规模、网格生态、湍流模型和多物理场能力。
+
+---
+
 FlowLabLite is a lightweight, AI-native CFD solver for 2D lid-driven cavity flow,
 written in [MoonBit](https://www.moonbitlang.com/).
 It compiles to WebAssembly (wasm-gc) and ships an interactive browser-based
 visualization page (`cmd/main/main.html`) — including velocity heatmaps, pressure
-heatmaps, and **streamline** overlay — with no runtime dependencies. 3D lid-driven cavity flow is partially supported, hence it is not declared.
+heatmaps, and **streamline** overlay — with no runtime dependencies. A separate
+3D browser application provides Chorin, Chorin-PCG, and SIMPLE cavity solvers.
 
 > **Online Demo**: serve the repo over HTTP and open `cmd/main/main.html` in Chrome 115+.  
 > See [INSTALL.md](INSTALL.md) for one-command local serving instructions.
@@ -13,7 +41,7 @@ You can also view local data by opening `cmd/main/local_viewer.html` in a browse
 
 ![Application Screenshot](./images/local_viewer.png) 
 
-Four independent solvers are provided:
+Four independent baseline 2D solvers are provided:
 
 | Solver | Algorithm | Grid | Use case |
 |---|---|---|---|
@@ -30,13 +58,20 @@ Four independent solvers are provided:
 ```
 FlowLabLite/
 ├── cmd/main/
-│   ├── main.mbt              # All solver code (Chorin + SIMPLE + PCG + MAC) + WASM API
+│   ├── main.mbt              # Chorin/SIMPLE/PCG/MAC/RK3 core + shared WASM API
+│   ├── solver_fvm.mbt        # FVM-SIMPLE solver
+│   ├── solver_scalar.mbt     # Passive scalar transport
+│   ├── solver_boussinesq.mbt # Thermal buoyancy coupling
+│   ├── solver_airfoil.mbt    # 2D airfoil geometry/case prototype
+│   ├── solver_turbine.mbt    # 2D turbine-passage case prototype
+│   ├── bc_library.mbt        # Boundary-condition tools + periodic channel flow
+│   ├── schemes.mbt           # QUICK/TVD/SOR/SSOR numerical components
 │   ├── main_bench.mbt        # Micro-benchmark (fib baseline)
 │   ├── main_wbtest.mbt       # White-box tests T1–T58 (original suite)
-│   ├── main_ext_wbtest.mbt   # White-box tests T59–T152 (unit/integration/system/regression/I/O/3D/extended)
+│   ├── main_ext_wbtest.mbt   # White-box tests T59–T193 (extended 2D suite)
 │   ├── main.html             # Browser visualization (heatmaps + streamline overlay)
 │   ├── local_viewer.html     # Browser viewer for locally computed JSON (4-solver tabs)
-│   ├── moon.pkg.json         # Package config: imports, link/exports (121 functions)
+│   ├── moon.pkg.json         # Declared 2D WASM exports (158 functions)
 │   └── ...                   # Other solver and I/O modules
 ├── cmd/main3d/               # 3D solver (main3d.mbt, main3d.html, etc.)
 ├── lib/
@@ -56,13 +91,13 @@ FlowLabLite/
 
 ## Test Suite
 
-**165 tests, all passing** (`moon test --target wasm`)
+**260 tests, all passing** (`moon test --target wasm`)
 
 - `cmd/main/main_wbtest.mbt` — T1–T58 (core/physics/preconditioner)
-- `cmd/main/main_ext_wbtest.mbt` — T59–T152 (unit/integration/system/regression/I/O/3D/extended)
-- `cmd/main3d/main3d_wbtest.mbt` — 3D solver tests
+- `cmd/main/main_ext_wbtest.mbt` — T59–T193 (unit/integration/system/regression/I/O/grid/case extensions)
+- `cmd/main3d/main3d_wbtest.mbt` — 3D T1–T67
 
-See [docs/test_report_20260417.md](docs/test_report_20260417.md) and [docs/test_report_io_20260418.md](docs/test_report_io_20260418.md) for details.
+See [docs/test_report.md](docs/test_report.md) for details.
 
 ---
 
@@ -102,7 +137,7 @@ See [docs/test_report_20260417.md](docs/test_report_20260417.md) and [docs/test_
 | [api_reference.md](docs/api_reference.md) | All WASM exported function signatures |
 | [dev_guide.md](docs/dev_guide.md) | Development environment, AI-assisted workflow |
 | [ghia_validation.md](docs/ghia_validation.md) | Ghia (1982) numerical benchmark validation |
-| [test_report.md](docs/test_report.md) | Complete test validation (165 tests: T1–T152 + 3D) |
+| [test_report.md](docs/test_report.md) | Test validation report (current executable suite: 260 tests) |
 | [preconditioner_theory.md](docs/preconditioner_theory.md) | Preconditioner mathematical theory |
 | [preconditioner_plan.md](docs/preconditioner_plan.md) | Preconditioner implementation plan |
 | [flow.md](docs/flow.md) | Execution flow diagrams (Mermaid) |
@@ -195,12 +230,12 @@ cd FlowLabLite
 ### 3. Run the tests
 
 ```bash
-moon test --target wasm    # runs all 165 tests (T1–T58 + T59–T152 + 3D)
+moon test --target wasm    # runs all 260 tests (2D T1–T193 + 3D T1–T67)
 ```
 
 Expected output:
 ```
-Total tests: 165, passed: 165, failed: 0
+Total tests: 260, passed: 260, failed: 0
 ```
 
 ### 4. Build the WASM binary
@@ -210,7 +245,8 @@ bash build_wasm.sh release    # optimised build
 bash build_wasm.sh            # debug build
 ```
 
-The script prints the export list (62 functions + `_start` + `memory` = 64 symbols).
+The script explicitly requests 156 2D API functions; the resulting module also
+contains runtime exports such as `_start` and `memory`.
 
 ### 5. Serve over HTTP
 
@@ -329,7 +365,11 @@ Staggered arrangement with PCG pressure solve:
 
 ---
 
-## WASM Exports (62 functions)
+## Core 2D Solver WASM Exports
+
+The following lists the four baseline solver APIs. The complete 2D build script
+also exports RK3, FVM, scalar, Boussinesq, channel-flow, grid, airfoil, turbine,
+and diagnostic APIs (156 explicitly requested functions in total).
 
 **Chorin solver (27):**
 `init_simulation`, `run_all_steps`, `run_n_steps`,
@@ -367,15 +407,15 @@ Staggered arrangement with PCG pressure solve:
 ### Running tests
 
 ```bash
-moon test --target wasm      # 165 tests on wasm target
+moon test --target wasm      # 260 tests on wasm target
 ```
 
-### Test summary (165 tests, all passing)
+### Test summary (260 tests, all passing)
 
 Three test files are discovered automatically:
 - `cmd/main/main_wbtest.mbt` — T1–T58 (core solvers + preconditioners)
-- `cmd/main/main_ext_wbtest.mbt` — T59–T152 (extended: unit/integration/system/regression/I/O/3D/advanced)
-- `cmd/main3d/main3d_wbtest.mbt` — 3D solver tests (13 basic tests)
+- `cmd/main/main_ext_wbtest.mbt` — T59–T193 (extended 2D tests)
+- `cmd/main3d/main3d_wbtest.mbt` — 3D T1–T67
 
 #### Chorin solver (T1–T16)
 
@@ -447,7 +487,7 @@ Three test files are discovered automatically:
 | T49–T54 | DIC preconditioner | IC(0) Cholesky, BC preservation, < 1% error vs Jacobi PCG |
 | T55–T58 | GAMG preconditioner | 2-level V-cycle, BC preservation, < 1% error vs Jacobi PCG |
 
-#### Extended suite (T59–T152) — `main_ext_wbtest.mbt` + `main3d_wbtest.mbt`
+#### Extended 2D suite (T59–T193) and 3D suite (T1–T67)
 
 Core tests (T59–T83) plus advanced features (T84–T152):
 |---|---|---|
@@ -460,6 +500,18 @@ Core tests (T59–T83) plus advanced features (T84–T152):
 | T75 | Integration — cross-preconditioner | Agreement < 1% on non-uniform polynomial RHS |
 | T76–T79 | System — physics | SND sign convention, determinism, additive steps, SIMPLE mass conservation |
 | T80–T83 | Regression — numerical | Modified-diag range, MAC divergence @200 steps, coarse Laplacian, vortex sign |
+| T84–T91 | I/O | CSV、VTK、Tecplot、NetCDF Stub 的格式结构与错误路径 |
+| T92–T108 | Validation / monitoring / schemes | VTI、监控记录、Ghia 数据、QUICK、SOR/SSOR、HTML 报告与收敛监控 |
+| T109–T113 | TVD | Van Leer、Superbee、均匀场与线性场性质 |
+| T114–T117 | SSP-RK3 | 初始化、边界条件、计数器与涡旋方向 |
+| T118–T122 | FVM-SIMPLE | 初始化、顶盖边界、散度、涡旋和状态隔离 |
+| T123–T127 | Passive scalar | 标量边界、扩散、步数和速度场隔离 |
+| T128–T132 | Boussinesq | 热边界、无滑移、浮力循环和状态隔离 |
+| T133–T137 | Periodic channel | Neumann/周期边界、Poiseuille 剖面和状态隔离 |
+| T138–T147 | Grid components | tanh 拉伸网格、非均匀差分、曲线坐标和度量性质 |
+| T148–T152 | Runtime grid | 动态尺寸、小网格运行、散度有界和尺寸恢复 |
+| T153–T193 | 2D case prototypes | 翼型/水轮机几何、掩膜、状态推进及力、流量、尾迹和出口代理诊断 |
+| 3D T1–T67 | 3D solvers and cases | 三套顶盖求解器、三维翼型/水轮机原型、场量与诊断接口 |
 
 ### Physical validation
 
