@@ -206,7 +206,7 @@ fn dispatch_format_cli(args : Array[String]) -> Unit {
     let re_str = cli_get_string(args, "--re", "0")
     let re_val = if re_str == "0" { 2.0 / g_nu_runtime[0] }
                  else { parse_pos_int(re_str, 20).to_double() }
-    let result = ghia_compare(exports[0])
+    let result = ghia_compare(exports[0], re_val.to_int())
     println(format_ghia_result(result, exports[0].name, re_val, exports[0].steps))
     return
   }

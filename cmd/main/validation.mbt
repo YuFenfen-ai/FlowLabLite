@@ -116,18 +116,25 @@ struct GhiaResult {
 // Main comparison function
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Compare a solver's centerline velocities against Ghia (1982) Re=100 data.
+/// Compare a solver's centerline velocities against Ghia (1982) reference data.
 ///
 /// Interpolates the solver solution linearly to each of the 17 Ghia reference
 /// points.  Ghia coordinates are mapped from [0,1] to our [0,2] domain by ×2.
 ///
-/// Returns L2 and max errors for both centerlines.
-/// Only meaningful for Re=100 runs; for other Re the comparison is returned
-/// but the errors will be larger (no reference data for other Re is embedded).
-fn ghia_compare(s : SolverExport) -> GhiaResult {
-  let ng  = ghia_re100_yn.length()   // 17 reference points
-  let jmid = s.nc / 2                // vertical centerline column
-  let imid = s.nc / 2                // horizontal centerline row
+/// Supported Reynolds numbers: 100, 400, 1000.
+/// If `re` is not one of these values, falls back to Re=100 data.
+fn ghia_compare(s : SolverExport, re : Int) -> GhiaResult {
+  let ng   = ghia_re100_yn.length()   // 17 reference points (same grid for all Re)
+  let jmid = s.nc / 2                 // vertical centerline column
+  let imid = s.nc / 2                 // horizontal centerline row
+
+  // Select reference u/v data based on Reynolds number
+  let ref_u = if re == 400  { ghia_re400_u }
+              else if re == 1000 { ghia_re1000_u }
+              else { ghia_re100_u }
+  let ref_v = if re == 400  { ghia_re400_v }
+              else if re == 1000 { ghia_re1000_v }
+              else { ghia_re100_v }
 
   // Extract our u along vertical centerline into a 1-D array
   let u_vcl : Array[Double] = Array::make(s.nc, 0.0)
@@ -147,7 +154,7 @@ fn ghia_compare(s : SolverExport) -> GhiaResult {
   for k = 0; k < ng; k = k + 1 {
     let y_ref = ghia_re100_yn[k] * 2.0   // map [0,1] → [0,2]
     let u_our = lerp_uniform(u_vcl, s.y0, s.h, y_ref)
-    let err   = (u_our - ghia_re100_u[k]).abs()
+    let err   = (u_our - ref_u[k]).abs()
     sum_sq_u = sum_sq_u + err * err
     if err > max_u { max_u = err }
   }
@@ -159,7 +166,7 @@ fn ghia_compare(s : SolverExport) -> GhiaResult {
   for k = 0; k < ng; k = k + 1 {
     let x_ref = ghia_re100_xn[k] * 2.0   // map [0,1] → [0,2]
     let v_our = lerp_uniform(v_hcl, s.x0, s.h, x_ref)
-    let err   = (v_our - ghia_re100_v[k]).abs()
+    let err   = (v_our - ref_v[k]).abs()
     sum_sq_v = sum_sq_v + err * err
     if err > max_v { max_v = err }
   }
@@ -178,7 +185,7 @@ fn format_ghia_result(
   let buf = StringBuilder::new()
   buf.write_string("Ghia (1982) validation | solver=\{solver_name} | Re=\{re} | step=\{steps}\n")
   buf.write_string("  Reference: Ghia, Ghia, Shin (1982) J. Comput. Phys. 48, 387–411\n")
-  buf.write_string("  Points compared: \{result.n_pts} (Re=100 data)\n")
+  buf.write_string("  Points compared: \{result.n_pts} (Re=\{re.to_int()} data)\n")
   buf.write_string("\n")
   buf.write_string("  u-velocity (vertical centerline, x=L/2):\n")
   buf.write_string("    L2  error : \{result.l2_u}\n")
